@@ -23,7 +23,9 @@ export const MinionMixin = {
   },
 
   minionMaxHp(sk, lvl) {
-    return P.lv(sk.minion.hp, lvl) * (this.stats.summonHpMult || 1);
+    // Đạt cấp tối đa của kỹ năng (cấp 20) thì máu gốc nhân thêm hpMaxLevelMult.
+    const top = sk.minion.hpMaxLevelMult && lvl >= (sk.maxLevel || 20) ? sk.minion.hpMaxLevelMult : 1;
+    return P.lv(sk.minion.hp, lvl) * top * (this.stats.summonHpMult || 1) * this.ultMinionHpMult(sk);
   },
 
   // Gọi thú: gọi bù đủ số con theo cấp kỹ năng. Không thiếu con nào thì không tốn mana.
@@ -72,7 +74,7 @@ export const MinionMixin = {
 
   // Đòn đánh của vật triệu hồi: dùng sát thương của kỹ năng gọi nó, chí mạng cộng thêm từ bị động.
   minionHit(m, e, sk, lvl, scale = 1) {
-    let mult = this.skillMult(sk);
+    let mult = this.skillMult(sk) + this.ultMinionDmgPct(sk);
     if ((m.kind === 'wolf') && this.aliveMinions((o) => o.kind === 'alpha')) mult += this.data.skills.alpha_wolf.minion.packAura || 0;
     const pb = this.stats.specials?.packBlood;
     if (pb && this.packRageT > 0) mult += pb.rage;
@@ -228,9 +230,10 @@ export const MinionMixin = {
   // Quái đánh trúng vật triệu hồi: trừ giáp/kháng, phản gai, có thể sống lại (Thú Bất Tử).
   hurtMinion(m, amount, type, e) {
     if (m.dead) return;
-    let dmg = amount;
+    let dmg = amount * (m.dmgTaken || 1);
     if (type === 'physical') {
-      const a = (this.data.skills[m.skillId].minion.armor || 0) + (this.stats.summonArmor || 0);
+      const msk = this.data.skills[m.skillId];
+      const a = ((msk.minion.armor || 0) + (this.stats.summonArmor || 0)) * this.ultMinionArmorMult(msk);
       const red = Math.min(this.cfg.caps.armorReduction, a / (a + this.cfg.armor.base + this.cfg.armor.perMonsterLevel * this.map.level));
       dmg *= 1 - red;
     } else {

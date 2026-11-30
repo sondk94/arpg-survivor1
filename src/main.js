@@ -699,6 +699,7 @@ class App {
     // menu ⚙ Khác
     const quick = L.bulkCandidates(ch, data, 'normal');
     const cost = P.respecCost(ch, data);
+    const scost = P.respecSkillsCost(ch, data);
     const runs = T.getRuns();
     const recent = runs.slice(-8).reverse();
     const sum = T.summarize(runs);
@@ -709,6 +710,7 @@ class App {
           <button id="v-sellnormal" ${quick.length ? '' : 'disabled'}>Bán ${quick.length} món thường (${L.sumValue(ch, quick, data)} vàng)</button>
           <button id="v-bulk">Bán nhanh / quản lý đồ…</button>
           <button id="v-respec" ${ch.gold >= cost ? '' : 'disabled'}>Tẩy điểm (${cost} vàng)</button>
+          <button id="v-respec-skills" ${ch.gold >= scost ? '' : 'disabled'} title="Trả lại toàn bộ điểm kỹ năng, kể cả tuyệt kỹ. Giữ nguyên điểm thuộc tính.">Tẩy điểm kỹ năng (${scost} vàng)</button>
         </div></section>
       <section><h3 class="sec-title">Lưu trữ</h3>
         <div class="village-tools"><button id="v-export">Xuất mã nhân vật</button><button id="v-import">Nhập mã</button></div>
@@ -816,6 +818,15 @@ class App {
     q('#v-respec').onclick = () => {
       if (!confirm(`Tẩy điểm với giá ${cost} vàng? Toàn bộ điểm thuộc tính và kỹ năng sẽ được trả lại để cộng lại từ đầu.`)) return;
       const res = P.respec(ch, data);
+      if (res !== 'ok') alert(res);
+      this.villageModal = null;
+      after();
+      if (res === 'ok') this.panel.open('char');
+    };
+    const scost = P.respecSkillsCost(ch, data);
+    q('#v-respec-skills').onclick = () => {
+      if (!confirm(`Tẩy điểm kỹ năng với giá ${scost} vàng? Toàn bộ điểm kỹ năng (kể cả tuyệt kỹ) được trả lại để cộng lại; điểm thuộc tính giữ nguyên.`)) return;
+      const res = P.respecSkills(ch, data);
       if (res !== 'ok') alert(res);
       this.villageModal = null;
       after();

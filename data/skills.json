@@ -1227,9 +1227,10 @@
       "minion": {
         "kind": "wolf",
         "hp": {
-          "base": 60,
-          "perLevel": 15
+          "base": 120,
+          "perLevel": 30
         },
+        "hpMaxLevelMult": 2,
         "armor": 5,
         "speed": 210,
         "atkInterval": 0.6,
@@ -1327,9 +1328,10 @@
       "minion": {
         "kind": "alpha",
         "hp": {
-          "base": 130,
-          "perLevel": 25
+          "base": 260,
+          "perLevel": 50
         },
+        "hpMaxLevelMult": 2,
         "armor": 10,
         "speed": 200,
         "atkInterval": 0.8,
@@ -1436,9 +1438,10 @@
       "minion": {
         "kind": "bear",
         "hp": {
-          "base": 220,
-          "perLevel": 45
+          "base": 440,
+          "perLevel": 90
         },
+        "hpMaxLevelMult": 2,
         "armor": 25,
         "speed": 150,
         "atkInterval": 1.1,
@@ -1621,9 +1624,10 @@
       "minion": {
         "kind": "crow",
         "hp": {
-          "base": 25,
-          "perLevel": 6
+          "base": 50,
+          "perLevel": 12
         },
+        "hpMaxLevelMult": 2,
         "armor": 0,
         "speed": 260,
         "atkInterval": 0.6,
@@ -1798,6 +1802,367 @@
         }
       ],
       "maxLevel": 20
+    },
+    {
+      "id": "ult_fire",
+      "name": "Thiên Hoả Giáng Thế",
+      "short": "TH",
+      "tree": "fire",
+      "type": "ultimate",
+      "kind": "ultimate",
+      "element": "fire",
+      "unlock": 30,
+      "unlockTest": 30,
+      "maxLevel": 1,
+      "grid": [
+        2,
+        3
+      ],
+      "color": "#ff6a1f",
+      "desc": "Tuyệt kỹ nội tại. Thường trực: +20% sát thương lửa. Bộc phát khi có boss / trùm nhỏ hoặc từ 12 quái quanh người: 16 thiên thạch khổng lồ rơi trong 4 giây vào chỗ quái đông nhất, để lại đất cháy. Hồi 45 giây.",
+      "cooldown": 45,
+      "treePct": 0.04,
+      "passive": {
+        "fireDmgPct": 0.2
+      },
+      "trigger": {
+        "crowd": 12,
+        "crowdRange": 350,
+        "boss": true
+      },
+      "burst": {
+        "count": 16,
+        "duration": 4,
+        "radius": 120,
+        "range": 550,
+        "burnDps": 60,
+        "burnDuration": 3,
+        "burnTick": 0.5
+      },
+      "damage": {
+        "min": 300,
+        "max": 400,
+        "perLevel": 0
+      },
+      "flatScale": 1,
+      "burnDps": 60,
+      "burnDuration": 3,
+      "burnTick": 0.5
+    },
+    {
+      "id": "ult_cold",
+      "name": "Kỷ Băng Hà",
+      "short": "KB",
+      "tree": "cold",
+      "type": "ultimate",
+      "kind": "ultimate",
+      "element": "cold",
+      "unlock": 30,
+      "unlockTest": 30,
+      "maxLevel": 1,
+      "grid": [
+        2,
+        3
+      ],
+      "color": "#9fe3ff",
+      "desc": "Tuyệt kỹ nội tại. Thường trực: quái bị làm chậm hoặc đóng băng nhận thêm 15% sát thương. Bộc phát khi từ 15 quái trong 300 px hoặc máu dưới 50%: đóng băng mọi quái quanh màn 3 giây (tinh anh / trùm nhỏ một nửa, boss chỉ chậm 60%), rồi băng vỡ gây sát thương. Hồi 45 giây.",
+      "cooldown": 45,
+      "treePct": 0.04,
+      "passive": {
+        "slowedDmgTaken": 0.15
+      },
+      "trigger": {
+        "crowd": 15,
+        "crowdRange": 300,
+        "lowHp": 0.5
+      },
+      "burst": {
+        "duration": 3,
+        "range": 750,
+        "bossSlow": 0.6,
+        "eliteMult": 0.5
+      },
+      "damage": {
+        "min": 250,
+        "max": 300,
+        "perLevel": 0
+      },
+      "flatScale": 1
+    },
+    {
+      "id": "ult_lightning",
+      "name": "Thần Lôi Phán Xử",
+      "short": "TL",
+      "tree": "lightning",
+      "type": "ultimate",
+      "kind": "ultimate",
+      "element": "lightning",
+      "unlock": 30,
+      "unlockTest": 30,
+      "maxLevel": 1,
+      "grid": [
+        2,
+        3
+      ],
+      "color": "#ffe14d",
+      "desc": "Tuyệt kỹ nội tại. Thường trực: 10% đòn sét gọi thêm một tia sét phụ (50% sát thương). Bộc phát khi có boss / trùm nhỏ hoặc từ 12 quái quanh người: 8 giây sét đánh liên tục vào quái máu cao nhất, mỗi tia nảy sang 4 quái; đánh boss gấp đôi. Hồi 45 giây.",
+      "cooldown": 45,
+      "treePct": 0.04,
+      "passive": {
+        "procChance": 0.1,
+        "procMult": 0.5,
+        "procIcd": 0.15
+      },
+      "trigger": {
+        "crowd": 12,
+        "crowdRange": 350,
+        "boss": true
+      },
+      "burst": {
+        "duration": 8,
+        "interval": 0.4,
+        "range": 600,
+        "chains": 4,
+        "chainRange": 170,
+        "bossMult": 2
+      },
+      "damage": {
+        "min": 150,
+        "max": 220,
+        "perLevel": 0
+      },
+      "flatScale": 1
+    },
+    {
+      "id": "ult_weapon",
+      "name": "Bão Lưỡi Thép",
+      "short": "BL",
+      "tree": "weapon",
+      "type": "ultimate",
+      "kind": "ultimate",
+      "element": "physical",
+      "unlock": 30,
+      "unlockTest": 30,
+      "maxLevel": 1,
+      "grid": [
+        2,
+        3
+      ],
+      "color": "#d0d6e0",
+      "desc": "Tuyệt kỹ nội tại. Thường trực: +15% sát thương vật lý. Bộc phát khi từ 10 quái sát người: 6 giây lốc kiếm bán kính 160 px hút quái vào giữa, chém liên tục; không bị làm chậm. Hồi 45 giây.",
+      "cooldown": 45,
+      "treePct": 0.04,
+      "passive": {
+        "physDmgPct": 0.15
+      },
+      "trigger": {
+        "close": 10,
+        "closeRange": 120
+      },
+      "burst": {
+        "duration": 6,
+        "interval": 0.25,
+        "radius": 160,
+        "pull": 140
+      },
+      "damage": {
+        "min": 60,
+        "max": 80,
+        "perLevel": 0
+      },
+      "flatScale": 1
+    },
+    {
+      "id": "ult_shout",
+      "name": "Chiến Thần Nộ Hống",
+      "short": "CT",
+      "tree": "shout",
+      "type": "ultimate",
+      "kind": "ultimate",
+      "element": "physical",
+      "unlock": 30,
+      "unlockTest": 30,
+      "maxLevel": 1,
+      "grid": [
+        2,
+        3
+      ],
+      "color": "#ffb347",
+      "desc": "Tuyệt kỹ nội tại. Thường trực: giảm 10% sát thương nhận vào. Bộc phát khi máu dưới 40%: choáng mọi quái trong 400 px 2 giây (boss / trùm nhỏ 0,8 giây); 10 giây sau đó giảm 50% sát thương nhận, giáp ×2, phản 30% sát thương cận chiến. Hồi 45 giây.",
+      "cooldown": 45,
+      "treePct": 0.04,
+      "passive": {
+        "dmgTaken": 0.9
+      },
+      "trigger": {
+        "lowHp": 0.4
+      },
+      "burst": {
+        "radius": 400,
+        "stun": 2,
+        "bossStunMult": 0.4,
+        "duration": 10,
+        "dmgTaken": 0.5,
+        "armorMult": 2,
+        "reflect": 0.3
+      }
+    },
+    {
+      "id": "ult_blood",
+      "name": "Huyết Thần Thức Tỉnh",
+      "short": "HT",
+      "tree": "blood",
+      "type": "ultimate",
+      "kind": "ultimate",
+      "element": "physical",
+      "unlock": 30,
+      "unlockTest": 30,
+      "maxLevel": 1,
+      "grid": [
+        2,
+        3
+      ],
+      "color": "#e03a3a",
+      "desc": "Tuyệt kỹ nội tại. Thường trực: +3% hút máu, vượt trần hút máu. Bộc phát khi máu dưới 50%: 10 giây +60% sát thương, hút máu thêm 15%, mọi quái chết đều nổ như Huyết Bạo; hết thời gian hồi 30% máu. Hồi 45 giây.",
+      "cooldown": 45,
+      "treePct": 0.04,
+      "passive": {
+        "leech": 0.03
+      },
+      "trigger": {
+        "lowHp": 0.5
+      },
+      "burst": {
+        "duration": 10,
+        "dmgPct": 0.6,
+        "leech": 0.15,
+        "healEnd": 0.3,
+        "burstRadius": 90,
+        "burstHpPct": 0.3
+      }
+    },
+    {
+      "id": "ult_pack",
+      "name": "Sói Tổ Hoang Nguyên",
+      "short": "ST",
+      "tree": "pack",
+      "type": "ultimate",
+      "kind": "ultimate",
+      "element": "physical",
+      "unlock": 30,
+      "unlockTest": 30,
+      "maxLevel": 1,
+      "grid": [
+        2,
+        3
+      ],
+      "color": "#d9c7a3",
+      "desc": "Tuyệt kỹ nội tại. Thường trực: sói +20% máu và sát thương. Bộc phát khi có boss / trùm nhỏ hoặc từ 12 quái quanh người: gọi Sói Tổ khổng lồ 20 giây; cứ 4 giây Sói Tổ hú: cả bầy +50% sát thương, hồi 20% máu, gọi lại sói đã chết. Hồi 45 giây.",
+      "cooldown": 45,
+      "treePct": 0.04,
+      "passive": {
+        "wolfPct": 0.2
+      },
+      "trigger": {
+        "crowd": 12,
+        "crowdRange": 350,
+        "boss": true
+      },
+      "burst": {
+        "duration": 20,
+        "hpMult": 5,
+        "dmgMult": 3,
+        "cleave": 100,
+        "taunt": 200,
+        "howlEvery": 4,
+        "howlDmgPct": 0.5,
+        "howlHeal": 0.2
+      }
+    },
+    {
+      "id": "ult_beast",
+      "name": "Gấu Thần Cổ Đại",
+      "short": "GT",
+      "tree": "beast",
+      "type": "ultimate",
+      "kind": "ultimate",
+      "element": "physical",
+      "unlock": 30,
+      "unlockTest": 30,
+      "maxLevel": 1,
+      "grid": [
+        2,
+        3
+      ],
+      "color": "#a8743a",
+      "desc": "Tuyệt kỹ nội tại. Thường trực: gấu +25% máu và giáp. Bộc phát khi máu dưới 50% hoặc từ 15 quái quanh người: gọi Gấu Thần 20 giây, khiêu khích quái trên màn, nhận ít hơn 50% sát thương, cứ 3 giây đập đất vùng 200 px gây sát thương và choáng 1 giây. Hồi 45 giây.",
+      "cooldown": 45,
+      "treePct": 0.04,
+      "passive": {
+        "bearPct": 0.25
+      },
+      "trigger": {
+        "crowd": 15,
+        "crowdRange": 350,
+        "lowHp": 0.5
+      },
+      "burst": {
+        "duration": 20,
+        "hpMult": 5,
+        "dmgTaken": 0.5,
+        "taunt": 900,
+        "slamEvery": 3,
+        "slamRadius": 200,
+        "stun": 1
+      },
+      "damage": {
+        "min": 250,
+        "max": 350,
+        "perLevel": 0
+      },
+      "flatScale": 1,
+      "summon": true
+    },
+    {
+      "id": "ult_swarm",
+      "name": "Phượng Hoàng Lửa",
+      "short": "PH",
+      "tree": "swarm",
+      "type": "ultimate",
+      "kind": "ultimate",
+      "element": "fire",
+      "unlock": 30,
+      "unlockTest": 30,
+      "maxLevel": 1,
+      "grid": [
+        2,
+        3
+      ],
+      "color": "#ff8a3d",
+      "desc": "Tuyệt kỹ nội tại. Thường trực: thú bay +20% sát thương. Bộc phát mỗi 45 giây khi có quái gần: phượng hoàng bay 15 giây, mỗi giây rải lửa xuống 5 quái; khi biến mất, hồi sinh và hồi đầy máu mọi thú. Hồi 45 giây.",
+      "cooldown": 45,
+      "treePct": 0.04,
+      "passive": {
+        "flyingDmgPct": 0.2
+      },
+      "trigger": {
+        "any": 500
+      },
+      "burst": {
+        "duration": 15,
+        "interval": 1,
+        "targets": 5,
+        "range": 500,
+        "radius": 50
+      },
+      "damage": {
+        "min": 120,
+        "max": 160,
+        "perLevel": 0
+      },
+      "flatScale": 1,
+      "summon": true,
+      "flying": true
     }
   ]
 }

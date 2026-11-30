@@ -15,6 +15,7 @@ export function describeSkill(sk, lvl, ch, data, stats) {
   const cd = () => lines.push(['Hồi chiêu', `${num(sk.cooldown / stats.cdSpeed)} giây`]);
   const mana = () => lines.push(['Mana', sk.mana]);
   const slow = () => sk.slow && lines.push(['Làm chậm', `${pct(sk.slow.pct)} trong ${num(sk.slow.duration)} giây`]);
+  if (sk.type === 'ultimate') return describeUltimate(sk, ch, data, stats, mult);
   switch (sk.id) {
     case 'fireball': {
       const n = 1 + sk.extraProjectileAt.filter((l) => lvl >= l).length;
@@ -154,7 +155,7 @@ export function describeSkill(sk, lvl, ch, data, stats) {
     case 'summon_crows': {
       const m = sk.minion;
       lines.push(['Sát thương mỗi đòn', range(P.hitRange(sk, lvl, stats), mult)], ['Đánh mỗi', `${num(m.atkInterval)} giây`],
-        ['Số con', minionCount(sk, lvl, stats.summonExtra || 0)], ['Máu mỗi con', num(P.lv(m.hp, lvl) * (stats.summonHpMult || 1))],
+        ['Số con', minionCount(sk, lvl, stats.summonExtra || 0)], ['Máu mỗi con', num(P.lv(m.hp, lvl) * (m.hpMaxLevelMult && lvl >= (sk.maxLevel || 20) ? m.hpMaxLevelMult : 1) * (stats.summonHpMult || 1)) + (m.hpMaxLevelMult && lvl < (sk.maxLevel || 20) ? ` (cấp ${sk.maxLevel || 20}: ×${m.hpMaxLevelMult})` : '')],
         ['Giáp', num((m.armor || 0) + (stats.summonArmor || 0))]);
       if (m.taunt) lines.push(['Khiêu khích', `quái trong ${m.taunt} px`]);
       if (m.cleave) lines.push(['Cắn lan', `60% sát thương, bán kính ${m.cleave} px`]);
@@ -214,9 +215,26 @@ export function describeSkill(sk, lvl, ch, data, stats) {
       break;
   }
   if (mult !== 1) lines.push(['Hệ số sát thương', `×${num(mult)}`]);
+  // Thưởng vượt cấp tối đa (đã tính trong sát thương ở trên).
+  const over = lvl - (sk.maxLevel || lvl);
+  const per = data.config.skillLevels?.overMaxDmgPct || 0;
+  if (over > 0 && per && sk.type !== 'passive') lines.push(['Vượt cấp', `+${pct(over * per)} sát thương`]);
   return lines;
 }
 
 export function synergyText(sk, data) {
   return (sk.synergies || []).map((s) => `+${pct(s.pct)} sát thương mỗi cấp ${data.skills[s.from].name}`);
+}
+
+
+// Tuyệt kỹ: sát thương bộc phát đã nhân hệ số (kể cả +4% mỗi điểm trong nhánh), thời lượng, hồi chiêu.
+function describeUltimate(sk, ch, data, stats, mult) {
+  const lines = [];
+  const b = sk.burst || {};
+  const tp = P.ultimateTreePct(ch, sk, data);
+  if (sk.damage) lines.push(['Sát thương bộc phát', range(P.hitRange(sk, 1, stats), mult + tp)]);
+  if (b.duration) lines.push(['Thời lượng', `${num(b.duration)} giây`]);
+  lines.push(['Hồi chiêu', `${sk.cooldown} giây`]);
+  lines.push(['Theo nhánh', `+${pct(tp)} (${pct(sk.treePct)} mỗi điểm)`]);
+  return lines;
 }
