@@ -523,14 +523,15 @@ export class Panel {
       const l = ch.skills[s.id] || 0;
       const eff = P.skillLevel(ch, s.id, data, st);
       const need = P.unlockLevel(s, data.config);
-      const locked = ch.level < need;
+      const ultOther = s.type === 'ultimate' && !l && P.ultimateOf(ch, data);
+      const locked = ch.level < need || !!ultOther;
       const can = P.canLearn(ch, s.id, data).ok;
       const added = l - (this.snap.skills[s.id] || 0);
       const [cx, cy] = center(s);
       return `<div class="node ${locked ? 'locked' : ''} ${l ? 'learned' : ''} ${s.type}" data-node="${s.id}" style="left:${cx - NODE / 2}px;top:${cy - NODE / 2}px">
         <canvas data-icon="${s.id}" width="64" height="64"></canvas>
         <div class="lvl">${l}${eff > l ? `<span class="gear">+${eff - l}</span>` : ''}/${s.maxLevel}${added ? `<span class="added">+${added}</span>` : ''}</div>
-        ${locked ? `<div class="lock">Cấp ${need}</div>` : ''}
+        ${locked ? `<div class="lock">${ch.level < need ? `Cấp ${need}` : 'Đã chọn<br>tuyệt kỹ khác'}</div>` : ''}
         <button class="plus small" data-learn="${s.id}" ${can ? '' : 'disabled'}>+</button>
       </div>`;
     }).join('');
@@ -685,7 +686,7 @@ export class Panel {
     const fs = sk.flatScale ?? (sk.damage || sk.dps ? 1 : null);
     const flatSrc = sk.summon ? 'Năng lượng' : sk.element === 'physical' ? 'Sức mạnh' : 'Năng lượng';
     const flat = fs != null && !sk.deathBurst && sk.kind !== 'static' ? `<span class="chip" data-tip="Mỗi điểm ${flatSrc} cộng thêm (so với lúc tạo nhân vật) cộng thẳng vào sát thương ${sk.dps ? 'mỗi giây' : 'mỗi đòn'} của kỹ năng này, nhân ${Math.round(fs * 100)}%.">Cộng thẳng ${Math.round(fs * 100)}% ${flatSrc}</span>` : '';
-    return `<div class="sk-head"><b>${esc(sk.name)}</b><small>${sk.type === 'active' ? 'Chủ động' : 'Bị động'} · ${lvlTxt}</small></div>
+    return `<div class="sk-head"><b>${esc(sk.name)}</b><small>${sk.type === 'active' ? 'Chủ động' : sk.type === 'ultimate' ? 'Tuyệt kỹ (nội tại) · chỉ học 1' : 'Bị động'} · ${lvlTxt}</small></div>
       <p class="sk-desc">${esc(sk.desc)}</p>
       ${changed.join('')}
       ${same.length ? `<div class="tl same">${same.join(' · ')}</div>` : ''}

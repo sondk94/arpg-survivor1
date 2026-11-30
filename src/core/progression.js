@@ -175,7 +175,7 @@ export function computeStats(ch, data) {
   const resAll = pct('resAll') + pb.resAll;
   const start = getClass(ch, data).startAttributes || p.startAttributes || {};
   const extraEne = Math.max(0, at.ene - (start.ene ?? 0));
-  return {
+  const st = {
     attrs: at,
     maxHp,
     maxMana,
@@ -225,6 +225,20 @@ export function computeStats(ch, data) {
     inactiveGear: gear.inactive,
     sets: gear.sets,
   };
+  applyUltimatePassive(st, ch, data);
+  return st;
+}
+
+// Phần thường trực của tuyệt kỹ cộng vào chỉ số (các phần còn lại xử lý trong trận, xem ultimates.js).
+function applyUltimatePassive(st, ch, data) {
+  const u = ultimateOf(ch, data);
+  st.ultimate = u ? u.id : null;
+  if (!u) return;
+  const pv = u.passive || {};
+  if (pv.fireDmgPct) st.elemDmgPct.fire += pv.fireDmgPct;
+  if (pv.physDmgPct) st.physDmgPct += pv.physDmgPct;
+  if (pv.leech) st.leech += pv.leech; // vượt trần hút máu
+  if (pv.flyingDmgPct) st.flyingDmgPct += pv.flyingDmgPct;
 }
 
 // Cấp hiệu lực = điểm đã cộng + cấp cộng từ đồ (chỉ với kỹ năng đã học, giống Diablo 2).
@@ -232,6 +246,7 @@ export function skillLevel(ch, id, data, stats) {
   const base = ch.skills[id] || 0;
   if (!base) return 0;
   const sk = data.skills[id];
+  if (sk.type === 'ultimate') return 1; // tuyệt kỹ luôn cấp 1, không nhận +cấp từ đồ
   const b = stats ? stats.skillBonus : { all: 0 };
   return Math.min(skillCap(sk, data), base + (b[sk.tree] || 0) + (b.all || 0));
 }
@@ -293,7 +308,28 @@ export function canLearn(ch, id, data) {
   if (!classTrees(ch, data).includes(sk.tree)) return { ok: false, reason: 'Kỹ năng của lớp khác' };
   const need = unlockLevel(sk, data.config);
   if (ch.level < need) return { ok: false, reason: `Cần cấp ${need}` };
+  // Tuyệt kỹ: chỉ học được 1 trong các tuyệt kỹ của lớp.
+  if (sk.type === 'ultimate') {
+    const other = ultimateOf(ch, data);
+    if (other && other.id !== id) return { ok: false, reason: `Đã chọn ${other.name}` };
+  }
   return { ok: true };
+}
+
+// Tuyệt kỹ đã học (nếu có).
+export function ultimateOf(ch, data) {
+  for (const [id, l] of Object.entries(ch.skills || {})) {
+    const sk = data.skills[id];
+    if (l > 0 && sk?.type === 'ultimate') return sk;
+  }
+  return null;
+}
+
+// Hệ số sát thương phần bộc phát của tuyệt kỹ: mỗi điểm đã cộng trong cùng nhánh +treePct (4%).
+export function ultimateTreePct(ch, sk, data) {
+  let n = 0;
+  for (const s of data.skillList) if (s.tree === sk.tree && s.type !== 'ultimate') n += ch.skills[s.id] || 0;
+  return n * (sk.treePct || 0);
 }
 
 // Học kỹ năng. Trả về 'ok' | 'needSlot' | lý do lỗi.
@@ -362,6 +398,23 @@ export function respec(ch, data) {
   ch.skills = {};
   ch.slots = new Array(p.maxSlots).fill(null);
   applyStartSkills(ch, data); // kỹ năng khởi đầu là miễn phí, không tính vào điểm
+  ch.skillPoints = (p.startSkillPoints || 0) + (ch.level - 1) * p.skillPointsPerLevel;
+  return 'ok';
+}
+
+// Tẩy điểm kỹ năng: chỉ trả lại điểm kỹ năng (kể cả tuyệt kỹ), giữ điểm thuộc tính. Giá bằng ½ tẩy điểm toàn bộ.
+export function respecSkillsCost(ch, data) {
+  return Math.round(respecCost(ch, data) * (data.items.respecSkillsMult ?? 0.5));
+}
+
+export function respecSkills(ch, data) {
+  const cost = respecSkillsCost(ch, data);
+  if (ch.gold < cost) return `Cần ${cost} vàng`;
+  const p = data.config.player;
+  ch.gold -= cost;
+  ch.skills = {};
+  ch.slots = new Array(p.maxSlots).fill(null);
+  applyStartSkills(ch, data);
   ch.skillPoints = (p.startSkillPoints || 0) + (ch.level - 1) * p.skillPointsPerLevel;
   return 'ok';
 }

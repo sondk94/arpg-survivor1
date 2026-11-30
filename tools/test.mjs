@@ -12,6 +12,7 @@ import { exportCode, importCode, newStash, normalizeCharacter } from '../src/cor
 import { RNG } from '../src/core/rng.js';
 import * as L from '../src/core/loot.js';
 import * as S from '../src/core/save.js';
+import { botAllocate } from '../src/core/bot.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const data = await loadData(async (p) => JSON.parse(await readFile(path.join(root, p), 'utf8')));
@@ -75,11 +76,11 @@ t('Học kỹ năng: tự vào ô trống; đầy 4 ô thì hỏi thay', () => {
 });
 
 t('Mốc mở kỹ năng chế độ thử nghiệm: Lửa 1/1/2/4/6/8, Băng và Sét 1/2/4/4/6/8', () => {
-  const by = (tree) => data.skillList.filter((s) => s.tree === tree).map((s) => P.unlockLevel(s, data.config)).sort((a, b) => a - b);
+  const by = (tree) => data.skillList.filter((s) => s.tree === tree && s.type !== 'ultimate').map((s) => P.unlockLevel(s, data.config)).sort((a, b) => a - b);
   assert.deepEqual(by('fire'), [1, 1, 2, 4, 6, 8]);
   assert.deepEqual(by('cold'), [1, 2, 4, 4, 6, 8]);
   assert.deepEqual(by('lightning'), [1, 2, 4, 4, 6, 8]);
-  assert.equal(data.skillList.length, 54);
+  assert.equal(data.skillList.length, 63); // 54 kỹ năng + 9 tuyệt kỹ
   for (const t of ['weapon', 'shout', 'blood', 'pack', 'beast', 'swarm']) assert.deepEqual(by(t), [1, 2, 4, 4, 6, 8], t);
 });
 
@@ -1392,6 +1393,208 @@ t('Cấp kỹ năng: trần cấp tối đa +15; mỗi cấp trên 20 thêm 3% s
   assert.equal(P.skillLevel(ch, 'summon_wolf', data, { skillBonus: { all: 30, pack: 0 } }), 35);
   assert.ok(Math.abs(P.overLevelPct(ch, sk, data, { skillBonus: { all: 8 } }) - 0.24) < 1e-9);
   assert.equal(P.overLevelPct({ skills: { summon_wolf: 15 } }, sk, data, { skillBonus: { all: 4 } }), 0);
+});
+
+// ---------- Tuyệt kỹ ----------
+function ultArena(classId, skills) {
+  const c = P.createCharacter(data, classId);
+  c.level = 30;
+  Object.assign(c.skills, skills);
+  c.slots = Object.keys(skills).filter((id) => data.skills[id].type === 'active').slice(0, 4);
+  while (c.slots.length < 4) c.slots.push(null);
+  const g = new Game(data, c, { seed: 5, headless: true });
+  g.events = []; g.updateSpawner = () => {};
+  g.player.hp = g.stats.maxHp;
+  return g;
+}
+const crowd = (g, n, r = 120, type = 'zombie') => {
+  const out = [];
+  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; const e = g.spawnEnemy(type, g.player.x + Math.cos(a) * r, g.player.y + Math.sin(a) * r); e.speed = 0; e.hp = e.maxHp = 1e7; out.push(e); }
+  g.grid.rebuild(g.enemies);
+  return out;
+};
+
+t('Tuyệt kỹ: cấp 30 mới học, chỉ 1 tuyệt kỹ, luôn cấp 1, không nhận +cấp từ đồ', () => {
+  const c = P.createCharacter(data, 'mage');
+  c.level = 29; c.skillPoints = 5;
+  assert.equal(P.canLearn(c, 'ult_fire', data).ok, false);
+  c.level = 30;
+  assert.equal(P.canLearn(c, 'ult_weapon', data).reason, 'Kỹ năng của lớp khác');
+  assert.equal(P.learnSkill(c, 'ult_fire', data), 'ok');
+  assert.ok(!c.slots.includes('ult_fire'));
+  assert.equal(P.canLearn(c, 'ult_fire', data).ok, false); // tối đa 1
+  assert.match(P.canLearn(c, 'ult_cold', data).reason, /Đã chọn/);
+  assert.equal(P.skillLevel(c, 'ult_fire', data, { skillBonus: { all: 10, fire: 5 } }), 1);
+  const st = P.computeStats(c, data);
+  assert.equal(st.ultimate, 'ult_fire');
+  assert.ok(Math.abs(st.elemDmgPct.fire - P.computeStats({ ...c, skills: {} }, data).elemDmgPct.fire - 0.2) < 1e-9);
+});
+
+t('Tẩy điểm kỹ năng: trả lại điểm kỹ năng (kể cả tuyệt kỹ), giữ thuộc tính, giá bằng ½ tẩy điểm toàn bộ', () => {
+  const c = P.createCharacter(data, 'mage');
+  c.level = 30; c.skillPoints = 30; c.gold = 1e6;
+  P.addAttr(c, 'vit', 0);
+  c.attrs.vit += 7;
+  P.learnSkill(c, 'ult_fire', data); P.learnSkill(c, 'meteor', data);
+  const vit = c.attrs.vit, total = (data.config.player.startSkillPoints || 0) + 29 * data.config.player.skillPointsPerLevel;
+  assert.equal(P.respecSkillsCost(c, data), Math.round(P.respecCost(c, data) / 2));
+  assert.equal(P.respecSkills(c, data), 'ok');
+  assert.ok(!c.skills.ult_fire && !c.skills.meteor && c.attrs.vit === vit && c.skillPoints === total);
+  assert.equal(P.learnSkill(c, 'ult_cold', data), 'ok'); // chọn lại tuyệt kỹ khác
+  c.gold = 0;
+  assert.match(P.respecSkills(c, data), /Cần/);
+});
+
+t('Tuyệt kỹ Lửa: bộc phát khi đông quái, 16 thiên thạch trong 4 giây, hồi 45 giây', () => {
+  const g = ultArena('mage', { fireball: 10, ult_fire: 1 });
+  crowd(g, 14, 150);
+  g.updateUltimate(0.01);
+  assert.equal(g.ultActive?.id, 'ult_fire');
+  assert.equal(g.skillState.ult_fire.cd, 45);
+  let meteors = 0;
+  for (let i = 0; i < 300; i++) { g.updateUltimate(1 / 60); meteors = Math.max(meteors, g.ultActive?.n || meteors); }
+  assert.equal(meteors, 16);
+  assert.ok(g.pending.filter((x) => x.kind === 'meteor').length > 0 || g.zones.length > 0);
+});
+
+t('Tuyệt kỹ Băng: đóng băng quái quanh màn, boss chỉ chậm; quái bị chậm nhận thêm 15%', () => {
+  const g = ultArena('mage', { ice_bolt: 10, ult_cold: 1 });
+  const list = crowd(g, 16, 150);
+  const b = g.spawnEnemy('swamp_lord', g.player.x + 300, g.player.y); b.speed = 0;
+  g.updateUltimate(0.01);
+  assert.equal(g.ultActive?.id, 'ult_cold');
+  assert.ok(list.every((e) => e.frozenT >= 2.9) && !(b.frozenT > 0) && b.slowPct >= 0.6);
+  const hp = list[0].hp;
+  for (let i = 0; i < 200; i++) g.updateUltimate(1 / 60);
+  assert.ok(!g.ultActive && list[0].hp < hp); // băng vỡ gây sát thương
+  const e = list[1]; e.frozenT = 0; e.slowT = 0;
+  const z = g.spawnEnemy('zombie', g.player.x + 600, g.player.y); z.resist = {}; z.hp = z.maxHp = 1e7; z.slowT = 2; z.slowPct = 0.3;
+  const y = g.spawnEnemy('zombie', g.player.x + 650, g.player.y); y.resist = {}; y.hp = y.maxHp = 1e7;
+  g.stats.critChance = 0;
+  const d1 = g.damageEnemy(z, 100, 'fire'), d2 = g.damageEnemy(y, 100, 'fire');
+  assert.ok(Math.abs(d1 / d2 - 1.15) < 1e-9);
+});
+
+t('Tuyệt kỹ Sét: bộc phát khi có boss, sét nảy; tia sét phụ từ đòn sét', () => {
+  const g = ultArena('mage', { charged_bolt: 10, ult_lightning: 1 });
+  const b = g.spawnEnemy('swamp_lord', g.player.x + 200, g.player.y); b.speed = 0; g.boss = b;
+  crowd(g, 4, 260);
+  const hp = b.hp;
+  g.updateUltimate(0.01);
+  for (let i = 0; i < 60; i++) g.updateUltimate(1 / 60);
+  assert.equal(g.ultActive?.id, 'ult_lightning');
+  assert.ok(b.hp < hp);
+  // Tia phụ: có đòn sét thứ 2 (ultProc) trong nhiều lần đánh.
+  g.ultActive = null; g.ultProcIcd = 0;
+  const z = crowd(g, 1, 500)[0];
+  let procs = 0;
+  const orig = g.damageEnemy.bind(g);
+  g.damageEnemy = (e, a, el, o = {}) => { if (o.ultProc) procs++; return orig(e, a, el, o); };
+  for (let i = 0; i < 400; i++) { g.ultProcIcd = 0; g.damageEnemy(z, 10, 'lightning'); }
+  assert.ok(procs > 15 && procs < 70, `${procs}`);
+});
+
+t('Tuyệt kỹ Vũ Khí: bị vây thì lốc kiếm 6 giây, hút quái, không bị chậm', () => {
+  const g = ultArena('warrior', { cleave: 10, ult_weapon: 1 });
+  const list = crowd(g, 12, 90);
+  const far = g.spawnEnemy('zombie', g.player.x + 230, g.player.y); far.speed = 0; far.hp = far.maxHp = 1e7;
+  g.player.slowT = 2; g.player.slowPct = 0.4;
+  g.updateUltimate(0.01);
+  assert.equal(g.ultActive?.id, 'ult_weapon');
+  for (let i = 0; i < 60; i++) { g.grid.rebuild(g.enemies); g.updateUltimate(1 / 60); }
+  assert.ok(g.player.slowT === 0 && list[0].hp < 1e7 && far.x < g.player.x + 230);
+});
+
+t('Tuyệt kỹ Thét: thường trực -10% sát thương nhận; máu thấp thì choáng quái, nhận 50%, phản đòn', () => {
+  const g = ultArena('warrior', { howl: 1, ult_shout: 1 });
+  g.stats.dodge = 0; g.stats.armor = 0;
+  g.player.hp = 1e6; g.stats.maxHp = 1e6;
+  g.hurtPlayer(100, 'poison', 'x');
+  assert.ok(Math.abs(1e6 - g.player.hp - 90) < 1e-6);
+  const list = crowd(g, 3, 100);
+  g.player.hp = 3e5;
+  g.updateUltimate(0.01);
+  assert.equal(g.ultActive?.id, 'ult_shout');
+  assert.ok(list.every((e) => e.stunT >= 1.9));
+  g.player.invuln = 0; const h = g.player.hp;
+  g.hurtPlayer(100, 'poison', 'x');
+  assert.ok(Math.abs(h - g.player.hp - 45) < 1e-6);
+  const hp = list[0].hp;
+  g.ultOnContact(list[0], 100);
+  assert.ok(Math.abs(hp - list[0].hp - 30 * (1 - (list[0].resist.physical || 0))) < 1e-6 || list[0].hp < hp);
+});
+
+t('Tuyệt kỹ Huyết: +3% hút máu vượt trần; máu thấp thì +60% sát thương, quái chết nổ, hết thời gian hồi 30% máu', () => {
+  const g = ultArena('warrior', { thrust: 10, ult_blood: 1 });
+  const base = P.computeStats({ ...g.ch, skills: { thrust: 10 } }, data).leech;
+  assert.ok(Math.abs(g.stats.leech - base - 0.03) < 1e-9);
+  crowd(g, 2, 100);
+  g.player.hp = g.stats.maxHp * 0.3;
+  g.updateUltimate(0.01);
+  assert.equal(g.ultActive?.id, 'ult_blood');
+  assert.ok(Math.abs(g.buffDmgPct() - 0.6) < 1e-9 && g.ultLeech() === 0.15);
+  const z = g.spawnEnemy('zombie', g.player.x + 400, g.player.y);
+  g.killEnemy(z, 'fire');
+  assert.ok(g.pending.some((x) => x.kind === 'inferno' && x.src === z.id));
+  const h = g.player.hp;
+  for (let i = 0; i < 620; i++) g.updateUltimate(1 / 60);
+  assert.ok(!g.ultActive && g.player.hp > h + g.stats.maxHp * 0.29);
+});
+
+t('Tuyệt kỹ Bầy Sói: sói +20% máu; bộc phát gọi Sói Tổ 20 giây, hú gọi lại sói đã chết', () => {
+  const g = ultArena('summoner', { summon_wolf: 10, ult_pack: 1 });
+  const sk = data.skills.summon_wolf;
+  const g0 = ultArena('summoner', { summon_wolf: 10 });
+  assert.ok(Math.abs(g.minionMaxHp(sk, 10) / g0.minionMaxHp(sk, 10) - 1.2) < 1e-9);
+  g.castSummon(sk, 10);
+  const wolves = g.minions.length;
+  g.minions[0].dead = true; g.minions = g.minions.filter((m) => !m.dead);
+  crowd(g, 14, 150);
+  g.updateUltimate(0.01);
+  assert.equal(g.ultActive?.id, 'ult_pack');
+  const big = g.minions.find((m) => m.ult);
+  assert.ok(big && big.ttl === 20 && big.maxHp >= g.minionMaxHp(data.skills.alpha_wolf, 1) * 5 - 1e-6);
+  g.updateUltimate(1 / 60);
+  assert.equal(g.minions.filter((m) => !m.special).length, wolves);
+  assert.ok(g.buffs.some((b) => b.id === 'ult_howl'));
+});
+
+t('Tuyệt kỹ Thú Dữ: gấu +25% máu, giáp; Gấu Thần nhận 50% sát thương, đập đất choáng', () => {
+  const g = ultArena('summoner', { summon_bear: 10, ult_beast: 1 });
+  const list = crowd(g, 16, 120);
+  g.updateUltimate(0.01);
+  assert.equal(g.ultActive?.id, 'ult_beast');
+  const bear = g.minions.find((m) => m.ult);
+  bear.x = g.player.x; bear.y = g.player.y;
+  for (let i = 0; i < 200; i++) g.updateUltimate(1 / 60);
+  assert.ok(list.some((e) => e.stunT > 0) && list[0].hp < 1e7);
+  const hp = bear.hp;
+  g.hurtMinion(bear, 100, 'poison', null);
+  const res = Math.min(data.config.caps.playerResist, g.stats.summonResist || 0);
+  assert.ok(Math.abs(hp - bear.hp - 50 * (1 - res)) < 1e-6);
+});
+
+t('Tuyệt kỹ Bầy Đàn: phượng hoàng 15 giây đốt quái; khi biến mất gọi lại và hồi đầy máu thú', () => {
+  const g = ultArena('summoner', { summon_crows: 10, ult_swarm: 1 });
+  const sk = data.skills.summon_crows;
+  g.castSummon(sk, 10);
+  const n = g.minions.length;
+  g.minions[0].dead = true; g.minions = g.minions.filter((m) => !m.dead);
+  g.minions[0].hp = 1;
+  const list = crowd(g, 3, 200);
+  g.updateUltimate(0.01);
+  assert.equal(g.ultActive?.id, 'ult_swarm');
+  for (let i = 0; i < 15 * 60 + 5; i++) g.updateUltimate(1 / 60);
+  assert.ok(!g.ultActive && list[0].hp < 1e7);
+  assert.equal(g.minions.length, n);
+  assert.ok(g.minions.every((m) => m.hp === m.maxHp));
+});
+
+t('Bot học tuyệt kỹ của nhánh chính ở cấp 30', () => {
+  const c = P.createCharacter(data, 'mage');
+  c.level = 30; c.skillPoints = 30; c.attrPoints = 0;
+  botAllocate(c, data, 'fire');
+  assert.equal(c.skills.ult_fire, 1);
 });
 
 // Nạp các file giao diện để bắt lỗi cú pháp (vd. khai báo trùng tên biến) mà các kiểm tra lõi không chạm tới.

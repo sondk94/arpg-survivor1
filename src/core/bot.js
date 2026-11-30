@@ -76,6 +76,9 @@ export function botAllocate(ch, data, buildName = 'fireball') {
     P.addAttr(ch, k, 1);
     changes.attrs[k] = (changes.attrs[k] || 0) + 1;
   }
+  // Tuyệt kỹ của nhánh chính: học ngay khi đủ cấp 30.
+  const ult = `ult_${b.tree}`;
+  if (data.skills[ult] && !ch.skills[ult] && P.canLearn(ch, ult, data).ok && P.learnSkill(ch, ult, data) === 'ok') changes.skills[ult] = 1;
   let progressed = true;
   while (ch.skillPoints > 0 && progressed) {
     progressed = false;

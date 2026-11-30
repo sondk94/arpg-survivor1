@@ -109,6 +109,45 @@ Chỉ số cấp 1 so với pháp sư:
 | 10 | 438 / 378 (+16%) | 171 / 121 (+41%) | 5,8 / 7,7 giây |
 | 14 | 423 / 432 (−2%) | 239 / 177 (+36%) | 4,3 / 5,2 giây |
 
+## Tuyệt kỹ cấp 30 (bản 1.19)
+
+**Luật học:**
+- Mỗi nhánh có 1 tuyệt kỹ, nằm ở góc dưới phải cây kỹ năng, có viền vàng.
+- Từ cấp 30, mỗi nhân vật chỉ học được **1 tuyệt kỹ duy nhất**, tốn 1 điểm. Các tuyệt kỹ còn lại hiện "Đã chọn tuyệt kỹ khác".
+- Tuyệt kỹ luôn ở cấp 1 và không nhận +cấp từ đồ.
+
+**Cách hoạt động:** tất cả là **nội tại**, gồm 2 phần:
+- **Thường trực:** hiệu ứng luôn có.
+- **Bộc phát:** tự kích hoạt khi đủ điều kiện, sau đó hồi 45 giây. Sát thương bộc phát được nhân hệ số như kỹ năng thường, cộng **+4% mỗi điểm** đã cộng trong cùng nhánh.
+- Ô tuyệt kỹ nằm bên phải 4 ô kỹ năng trên HUD, có vòng hồi chiêu. Khi bộc phát có chữ lớn giữa màn.
+
+| Lớp | Tuyệt kỹ | Thường trực | Bộc phát |
+|---|---|---|---|
+| Pháp sư · Lửa | Thiên Hoả Giáng Thế | +20% sát thương lửa | Boss / trùm nhỏ hoặc ≥12 quái: 16 thiên thạch trong 4 giây (300–400), để lại đất cháy |
+| Pháp sư · Băng | Kỷ Băng Hà | Quái bị chậm / đóng băng nhận thêm 15% | ≥15 quái hoặc máu <50%: đóng băng quái quanh màn 3 giây (tinh anh / trùm nhỏ ½, boss chậm 60%), rồi băng vỡ (250–300) |
+| Pháp sư · Sét | Thần Lôi Phán Xử | 10% đòn sét gọi tia sét phụ (50%) | Boss / trùm nhỏ hoặc ≥12 quái: 8 giây, mỗi 0,4 giây sét đánh quái máu cao nhất (150–220), nảy 4 quái, boss ×2 |
+| Chiến Binh · Vũ Khí | Bão Lưỡi Thép | +15% sát thương vật lý | ≥10 quái sát người: 6 giây lốc kiếm 160 px, hút quái, chém mỗi 0,25 giây, không bị chậm |
+| Chiến Binh · Thét | Chiến Thần Nộ Hống | Nhận ít hơn 10% sát thương | Máu <40%: choáng quái trong 400 px 2 giây (boss 0,8); 10 giây nhận 50% sát thương, giáp ×2, phản 30% đòn cận chiến |
+| Chiến Binh · Huyết | Huyết Thần Thức Tỉnh | +3% hút máu, vượt trần | Máu <50%: 10 giây +60% sát thương, +15% hút máu, quái chết nổ như Huyết Bạo; hết thời gian hồi 30% máu |
+| Triệu hồi sư · Bầy Sói | Sói Tổ Hoang Nguyên | Sói +20% máu và sát thương | Boss / trùm nhỏ hoặc ≥12 quái: Sói Tổ 20 giây (máu ×5 sói đầu đàn); cứ 4 giây hú: +50% sát thương, hồi 20% máu, gọi lại sói chết |
+| Triệu hồi sư · Thú Dữ | Gấu Thần Cổ Đại | Gấu +25% máu và giáp | Máu <50% hoặc ≥15 quái: Gấu Thần 20 giây, khiêu khích, nhận 50% sát thương, cứ 3 giây đập đất 200 px (250–350), choáng 1 giây |
+| Triệu hồi sư · Bầy Đàn | Phượng Hoàng Lửa | Thú bay +20% sát thương | Có quái gần: phượng hoàng 15 giây, mỗi giây đốt 5 quái (120–160); khi biến mất gọi lại và hồi đầy máu mọi thú |
+
+**Tẩy điểm kỹ năng:**
+- Nút mới ở làng (⚙ Khác): trả lại toàn bộ điểm kỹ năng, kể cả tuyệt kỹ; giữ điểm thuộc tính.
+- Giá bằng ½ nút "Tẩy điểm" (`items.respecSkillsMult`).
+- Đây là cách duy nhất để chọn lại tuyệt kỹ.
+
+Bot mô phỏng học tuyệt kỹ của nhánh chính ở cấp 30.
+
+Mô phỏng 60 màn sau thay đổi:
+
+| Lớp | Số lượt | Chết |
+|---|---|---|
+| Pháp sư Lửa | 60 | 0 |
+| Chiến Binh Vũ Khí | 60 | 0 |
+| Triệu hồi sư Bầy Sói | 74 | 14 |
+
 ## Cấp kỹ năng từ đồ cho cuối game, đồ bộ mạnh hơn (bản 1.18)
 
 **Dòng +cấp nhánh** (Lửa, Vũ Khí, Bầy Sói…; vũ khí, dây chuyền, tay phụ, mũ):

@@ -4,6 +4,7 @@ import { Grid } from './grid.js';
 import * as P from './progression.js';
 import { generateItem, generateRune, generateSSR, addToInventory, canAdd } from './items.js';
 import { MinionMixin } from './minions.js';
+import { UltimateMixin } from './ultimates.js';
 import { lootDecision, makeRoomFor, mainTree } from './loot.js';
 import { sellValue } from './items.js';
 
@@ -152,6 +153,9 @@ export class Game {
     this.packRageT = 0;
     this.waveIcd = 0;
     this.frenzy = { stacks: 0, t: 0 };
+    // Tuyệt kỹ: hiệu ứng bộc phát đang chạy.
+    this.ultActive = null;
+    this.ultProcIcd = 0;
   }
 
   // ---------- Tiện ích ----------
@@ -205,6 +209,7 @@ export class Game {
     this.updateBuffs(dt);
     this.updateSkills(dt);
     this.updateSpecials(dt);
+    this.updateUltimate(dt);
     this.updateOrbs(dt);
     this.updateMinions(dt);
     this.updateProjectiles(dt);
@@ -486,6 +491,7 @@ export class Game {
     let dmg = amount;
     // Kiên Cường (Chiến Binh): nhận ít sát thương hơn từ boss và trùm nhỏ.
     if (opts.boss) dmg *= this.pcfg.bossDmgTaken ?? 1;
+    dmg *= this.ultDmgTakenMult();
     if (type === 'physical') {
       const lvl = opts.level || this.map.level;
       const a = this.stats.armor * this.armorMult();
@@ -1116,11 +1122,13 @@ export class Game {
       const sl = this.lvl('shatter');
       if (sl > 0) dmg *= 1 + P.lv(this.data.skills.shatter.frozenDmgBonus, sl);
     }
+    dmg *= this.ultDmgMult(e);
     const before = e.hp;
     e.hp -= dmg;
-    if (this.stats.leech && before > 0) {
+    const leech = this.stats.leech + this.ultLeech();
+    if (leech && before > 0) {
       const p = this.player;
-      p.hp = Math.min(this.stats.maxHp, p.hp + Math.min(dmg, before) * this.stats.leech);
+      p.hp = Math.min(this.stats.maxHp, p.hp + Math.min(dmg, before) * leech);
     }
     e.hit = 0.08;
     this.dpsBuckets[this.dpsIdx] += dmg;
@@ -1134,6 +1142,7 @@ export class Game {
     }
     if (e.hp <= 0) this.killEnemy(e, element);
     else if (addSk) this.elementalAdds(e, addSk);
+    this.ultAfterHit(e, dmg, element, opts);
     return dmg;
   }
 
@@ -1206,6 +1215,7 @@ export class Game {
         this.pending.push({ kind: 'inferno', t: 0.05, dur: 0.05, x: e.x, y: e.y, r: ib.radius, dmg: e.maxHp * ib.hpPct, src: e.id, element: ib.element, color: ib.color });
       }
     }
+    this.ultOnKill(e);
     const fz = this.data.skills.frenzy;
     if (fz && this.lvl('frenzy') > 0) {
       this.frenzy.stacks = Math.min(fz.maxStacks, this.frenzy.stacks + 1);
@@ -1497,7 +1507,7 @@ export class Game {
     switch (pd.kind) {
       case 'meteor': {
         const sk = pd.skill;
-        const mult = this.skillMult(sk);
+        const mult = pd.mult ?? this.skillMult(sk);
         this.areaDamage(pd.x, pd.y, pd.r, () => this.rollSkill(sk, pd.lvl, mult), sk.element);
         this.zones.push({ kind: 'area', look: 'burn', x: pd.x, y: pd.y, r: pd.r, t: 0, dur: sk.burnDuration, tickT: sk.burnTick, tick: sk.burnTick, dps: P.lv(sk.burnDps, pd.lvl) + P.dpsFlat(sk, this.stats, 'burnFlatScale'), skill: sk, element: sk.element });
         this.addFx({ kind: 'burst', x: pd.x, y: pd.y, dur: 0.4, r: pd.r, color: '#ff7a2a' });
@@ -1632,6 +1642,12 @@ export class Game {
         e.kx *= 0.9; e.ky *= 0.9;
         continue;
       }
+      if (e.stunT > 0) {
+        // Choáng (tuyệt kỹ): đứng yên, không tấn công.
+        e.stunT -= dt;
+        e.kx *= 0.9; e.ky *= 0.9;
+        continue;
+      }
       if (e.slowT > 0) { e.slowT -= dt; if (e.slowT <= 0) e.slowPct = 0; }
       const spd = e.speed * (1 - e.slowPct);
       // Mục tiêu: người chơi hoặc vật triệu hồi gần nhất (gấu khiêu khích). d = khoảng cách tới người chơi.
@@ -1739,7 +1755,7 @@ export class Game {
         const rr = e.r + p.r;
         if (cx * cx + cy * cy < rr * rr) {
           const mult = e === this.boss && this.enraged ? e.def.enrageDmgMult : 1;
-          if (this.hurtPlayer(e.contact * mult, e.dmgType, e.name, { boss: e.big })) this.onEnemyHitPlayer(e);
+          if (this.hurtPlayer(e.contact * mult, e.dmgType, e.name, { boss: e.big })) { this.onEnemyHitPlayer(e); this.ultOnContact(e, e.contact * mult); }
         }
       }
     }
@@ -2096,6 +2112,7 @@ export class Game {
 }
 
 Object.assign(Game.prototype, MinionMixin);
+Object.assign(Game.prototype, UltimateMixin);
 
 export function segDist(px, py, x1, y1, x2, y2) {
   const dx = x2 - x1, dy = y2 - y1;

@@ -2,6 +2,7 @@
   "inventorySize": 30,
   "stashSize": 50,
   "respecCostPerLevel": 40,
+  "respecSkillsMult": 0.5,
   "slots": [
     {
       "id": "head",

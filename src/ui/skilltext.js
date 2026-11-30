@@ -15,6 +15,7 @@ export function describeSkill(sk, lvl, ch, data, stats) {
   const cd = () => lines.push(['Hồi chiêu', `${num(sk.cooldown / stats.cdSpeed)} giây`]);
   const mana = () => lines.push(['Mana', sk.mana]);
   const slow = () => sk.slow && lines.push(['Làm chậm', `${pct(sk.slow.pct)} trong ${num(sk.slow.duration)} giây`]);
+  if (sk.type === 'ultimate') return describeUltimate(sk, ch, data, stats, mult);
   switch (sk.id) {
     case 'fireball': {
       const n = 1 + sk.extraProjectileAt.filter((l) => lvl >= l).length;
@@ -223,4 +224,17 @@ export function describeSkill(sk, lvl, ch, data, stats) {
 
 export function synergyText(sk, data) {
   return (sk.synergies || []).map((s) => `+${pct(s.pct)} sát thương mỗi cấp ${data.skills[s.from].name}`);
+}
+
+
+// Tuyệt kỹ: sát thương bộc phát đã nhân hệ số (kể cả +4% mỗi điểm trong nhánh), thời lượng, hồi chiêu.
+function describeUltimate(sk, ch, data, stats, mult) {
+  const lines = [];
+  const b = sk.burst || {};
+  const tp = P.ultimateTreePct(ch, sk, data);
+  if (sk.damage) lines.push(['Sát thương bộc phát', range(P.hitRange(sk, 1, stats), mult + tp)]);
+  if (b.duration) lines.push(['Thời lượng', `${num(b.duration)} giây`]);
+  lines.push(['Hồi chiêu', `${sk.cooldown} giây`]);
+  lines.push(['Theo nhánh', `+${pct(tp)} (${pct(sk.treePct)} mỗi điểm)`]);
+  return lines;
 }
