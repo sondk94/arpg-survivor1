@@ -1318,7 +1318,7 @@
         2
       ],
       "color": "#e0d0b0",
-      "desc": "Gọi một sói đầu đàn to lớn, cắn lan sang quái bên cạnh. Sói thường được +15% sát thương khi có sói đầu đàn.",
+      "desc": "Gọi 2 sói đầu đàn to lớn, cắn lan sang quái bên cạnh. Sói thường được +15% sát thương khi có sói đầu đàn.",
       "damage": {
         "min": 14,
         "max": 20,
@@ -1338,7 +1338,7 @@
         "range": 28,
         "radius": 16,
         "cleave": 55,
-        "countBase": 1,
+        "countBase": 2,
         "packAura": 0.15
       },
       "cooldown": 5,
@@ -2094,7 +2094,7 @@
         3
       ],
       "color": "#a8743a",
-      "desc": "Tuyệt kỹ nội tại. Thường trực: gấu +25% máu và giáp. Khi có quái gần: gọi Gấu Thần (máu ×5 gấu), tồn tại đến khi hết máu, khiêu khích quái trên màn, nhận ít hơn 50% sát thương, cứ 3 giây đập đất vùng 200 px gây sát thương và choáng 1 giây. Gấu Thần chết thì 15 giây sau tự gọi lại.",
+      "desc": "Tuyệt kỹ nội tại. Thường trực: gấu +25% máu và giáp. Khi có quái gần: gọi Gấu Thần (máu ×5, sát thương ×3 gấu), tồn tại đến khi hết máu, khiêu khích quái trên màn, nhận ít hơn 50% sát thương, cứ 3 giây đập đất vùng 200 px gây sát thương và choáng 1 giây. Gấu Thần chết thì 15 giây sau tự gọi lại.",
       "cooldown": 45,
       "treePct": 0.04,
       "passive": {
@@ -2109,7 +2109,8 @@
         "taunt": 900,
         "slamEvery": 3,
         "slamRadius": 200,
-        "stun": 1
+        "stun": 1,
+        "dmgMult": 3
       },
       "damage": {
         "min": 250,

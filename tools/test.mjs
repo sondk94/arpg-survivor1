@@ -1576,6 +1576,7 @@ t('Tuyệt kỹ Thú Dữ: gấu +25% máu, giáp; Gấu Thần tồn tại đ�
   g.updateUltimate(0.01);
   assert.equal(g.ultActive?.id, 'ult_beast');
   const bear = g.minions.find((m) => m.ult);
+  assert.ok(Math.abs(bear.dmgScale / (1 + P.ultimateTreePct(g.ch, data.skills.ult_beast, data)) - 3) < 1e-9); // sát thương ×3 như Sói Tổ
   bear.x = g.player.x; bear.y = g.player.y;
   for (let i = 0; i < 200; i++) g.updateUltimate(1 / 60);
   assert.ok(list.some((e) => e.stunT > 0) && list[0].hp < 1e7);
@@ -1659,6 +1660,16 @@ t('Triệu hồi sư: máu và giáp thú ×2 Ác mộng, ×3 Địa ngục; th�
   g.minionHit(m, e, sk, 10);
   const dealt = 1e9 - e.hp;
   assert.ok(dealt > 0 && Math.abs(m.hp - 1 - dealt * 0.05) < 1e-6);
+});
+
+t('Thú triệu hồi không giới hạn tổng; Sói Đầu Đàn gọi 2 con', () => {
+  const c = summoner({ summon_wolf: 20, alpha_wolf: 20, summon_bear: 20, summon_crows: 20 });
+  const g = new Game(data, c, { seed: 1, headless: true });
+  g.events = []; g.updateSpawner = () => {};
+  for (const id of ['summon_wolf', 'alpha_wolf', 'summon_bear', 'summon_crows']) g.castSummon(data.skills[id], 20);
+  const by = (k) => g.minions.filter((m) => m.kind === k).length;
+  assert.deepEqual([by('wolf'), by('alpha'), by('bear'), by('crow')], [4, 2, 2, 6]);
+  assert.equal(g.minions.length, 14);
 });
 
 // Nạp các file giao diện để bắt lỗi cú pháp (vd. khai báo trùng tên biến) mà các kiểm tra lõi không chạm tới.

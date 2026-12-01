@@ -1,5 +1,5 @@
 {
-  "version": "1.20",
+  "version": "1.21",
   "testMode": true,
   "run": {
     "duration": 300,
@@ -184,7 +184,6 @@
     }
   ],
   "summons": {
-    "maxTotal": 10,
     "leash": 600,
     "aggro": 253,
     "retargetEvery": 0.5,

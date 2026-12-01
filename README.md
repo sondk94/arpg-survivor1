@@ -109,6 +109,36 @@ Chỉ số cấp 1 so với pháp sư:
 | 10 | 438 / 378 (+16%) | 171 / 121 (+41%) | 5,8 / 7,7 giây |
 | 14 | 423 / 432 (−2%) | 239 / 177 (+36%) | 4,3 / 5,2 giây |
 
+## Thú triệu hồi không giới hạn, 2 Sói Đầu Đàn (bản 1.21)
+
+- **Bỏ giới hạn tổng số thú** (trước là 10, có bộ SSR là 12). Thú tuyệt kỹ và Sói Linh Hồn không còn chiếm chỗ của thú thường.
+- **Sói Đầu Đàn:** 1 → 2 con.
+- Học đủ 4 kỹ năng gọi thú ở cấp 20 có 14 thú cùng lúc:
+
+  | Thú | Số con |
+  |---|---|
+  | Sói | 4 |
+  | Sói đầu đàn | 2 |
+  | Gấu | 2 |
+  | Quạ | 6 |
+
+  Bộ SSR thêm 1 con mỗi loại, thành 18. Tuyệt kỹ thú và Sói Linh Hồn tính thêm ngoài số này.
+
+Mô phỏng 60 màn:
+
+| Bản build | Số lượt | Chết | Ghi chú |
+|---|---|---|---|
+| Bầy Sói | 60 | 0 | Bản 1.20: 69 lượt, 9 lần chết |
+| Thú Dữ | 120 (hết lượt) | 61 | Kẹt ở Địa ngục 4-5. Chưa có số liệu cũ để so |
+
+**Gấu Thần (tuyệt kỹ Thú Dữ): sát thương ×3** (`burst.dmgMult: 3`), giống Sói Tổ. Trước đây Gấu Thần thiếu hệ số này nên mỗi đòn chỉ mạnh bằng gấu thường.
+
+| | Trước | Sau |
+|---|---|---|
+| Sát thương mỗi giây lên boss (cấp 60, không đồ) | 2.752 | 4.769 |
+| Mô phỏng 60 màn, hạt giống 1 | 120 lượt (hết lượt), 61 lần chết, kẹt ở Địa ngục 4-5 | 67 lượt, 7 lần chết |
+| Mô phỏng 60 màn, hạt giống 2 | | 70 lượt, 10 lần chết |
+
 ## Tăng sức mạnh Pháp sư / Triệu hồi sư, sửa cấp quái tính giáp (bản 1.20)
 
 **Pháp sư** (`classes.json` → `mage.player`):
@@ -478,7 +508,7 @@ Lớp thứ ba: gọi bầy thú đánh thay mình. Chỉ số chính là **Năn
 - Khởi đầu: Sức mạnh 15, Nhanh nhẹn 20, Thể lực 20, Năng lượng 25. Máu và mana ở mức giữa Pháp sư và Chiến Binh.
 - **Sức mạnh vật triệu hồi**: mỗi điểm Năng lượng cộng thêm cho thú +1 sát thương mỗi đòn (nhân `flatScale` của kỹ năng) và +1% máu. Thú dùng chỉ số "+% sát thương vật triệu hồi" (Năng lượng +0,5% mỗi điểm, đồ, bị động), không dùng %vật lý của Sức mạnh.
 - **Quái nhắm mục tiêu gần nhất**: người chơi hoặc thú mặt đất, tuỳ cái nào gần hơn. Gấu **khiêu khích** quái trong 170 px. Boss và quái ném xương vẫn nhắm người chơi. Chim bay không bị quái đánh.
-- Thú đi theo người chơi, tự chọn quái gần trong vùng 380 px quanh người chơi. Bị bỏ xa quá 600 px thì dịch chuyển về. Thú chết thì kỹ năng tự gọi lại khi hết hồi chiêu. Tổng tối đa 10 con (`config.json` → `summons`).
+- Thú đi theo người chơi, tự chọn quái gần trong vùng 253 px quanh người chơi. Bị bỏ xa quá 600 px thì dịch chuyển về. Thú chết thì kỹ năng tự gọi lại khi hết hồi chiêu. Không giới hạn tổng số thú (đặt `summons.maxTotal` trong `config.json` nếu muốn giới hạn lại).
 - Sát thương thú ngang các lớp khác (theo yêu cầu "giữ nguyên"), không giảm 10–15%.
 
 | Nhánh | Kỹ năng (cấp mở) |

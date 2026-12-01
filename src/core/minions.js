@@ -13,7 +13,7 @@ export function minionCount(sk, lvl, extra = 0) {
 
 export const MinionMixin = {
   minionCfg() {
-    return this.cfg.summons || { maxTotal: 12, leash: 600, aggro: 380, retargetEvery: 0.5, hitCooldown: 0.4 };
+    return this.cfg.summons || { leash: 600, aggro: 253, retargetEvery: 0.5, hitCooldown: 0.4 };
   },
 
   aliveMinions(filter) {
@@ -34,8 +34,10 @@ export const MinionMixin = {
     const extra = this.stats.summonExtra || 0;
     const want = minionCount(sk, lvl, extra);
     const have = this.aliveMinions((m) => m.skillId === sk.id && !m.special);
-    // Bộ SSR Vua Muôn Thú: +1 con mỗi loại, giới hạn tổng nâng thêm 2.
-    const cap = this.minionCfg().maxTotal + (extra ? 2 : 0);
+    // Không giới hạn tổng số thú: mỗi kỹ năng gọi đủ số con theo cấp (bộ SSR Vua Muôn Thú +1 con mỗi loại).
+    // Có thể đặt summons.maxTotal trong config.json để giới hạn lại.
+    const max = this.minionCfg().maxTotal;
+    const cap = max == null ? Infinity : max + (extra ? 2 : 0);
     let n = Math.min(want - have, cap - this.aliveMinions());
     if (n <= 0) return false;
     const p = this.player;
