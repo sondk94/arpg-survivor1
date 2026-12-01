@@ -1318,7 +1318,7 @@
         2
       ],
       "color": "#e0d0b0",
-      "desc": "Gọi một sói đầu đàn to lớn, cắn lan sang quái bên cạnh. Sói thường được +15% sát thương khi có sói đầu đàn.",
+      "desc": "Gọi 2 sói đầu đàn to lớn, cắn lan sang quái bên cạnh. Sói thường được +15% sát thương khi có sói đầu đàn.",
       "damage": {
         "min": 14,
         "max": 20,
@@ -1338,7 +1338,7 @@
         "range": 28,
         "radius": 16,
         "cleave": 55,
-        "countBase": 1,
+        "countBase": 2,
         "packAura": 0.15
       },
       "cooldown": 5,

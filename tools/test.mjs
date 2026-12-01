@@ -1661,6 +1661,16 @@ t('Triệu hồi sư: máu và giáp thú ×2 Ác mộng, ×3 Địa ngục; th�
   assert.ok(dealt > 0 && Math.abs(m.hp - 1 - dealt * 0.05) < 1e-6);
 });
 
+t('Thú triệu hồi không giới hạn tổng; Sói Đầu Đàn gọi 2 con', () => {
+  const c = summoner({ summon_wolf: 20, alpha_wolf: 20, summon_bear: 20, summon_crows: 20 });
+  const g = new Game(data, c, { seed: 1, headless: true });
+  g.events = []; g.updateSpawner = () => {};
+  for (const id of ['summon_wolf', 'alpha_wolf', 'summon_bear', 'summon_crows']) g.castSummon(data.skills[id], 20);
+  const by = (k) => g.minions.filter((m) => m.kind === k).length;
+  assert.deepEqual([by('wolf'), by('alpha'), by('bear'), by('crow')], [4, 2, 2, 6]);
+  assert.equal(g.minions.length, 14);
+});
+
 // Nạp các file giao diện để bắt lỗi cú pháp (vd. khai báo trùng tên biến) mà các kiểm tra lõi không chạm tới.
 for (const f of ['render', 'panel', 'sprites', 'skilltext', 'tooltip', 'debug', 'input', 'telemetry', 'look']) {
   try { await import(`../src/ui/${f}.js`); n++; console.log(`ok - nạp được src/ui/${f}.js`); }
