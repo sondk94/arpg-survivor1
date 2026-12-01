@@ -1576,6 +1576,7 @@ t('Tuyệt kỹ Thú Dữ: gấu +25% máu, giáp; Gấu Thần tồn tại đ�
   g.updateUltimate(0.01);
   assert.equal(g.ultActive?.id, 'ult_beast');
   const bear = g.minions.find((m) => m.ult);
+  assert.ok(Math.abs(bear.dmgScale / (1 + P.ultimateTreePct(g.ch, data.skills.ult_beast, data)) - 3) < 1e-9); // sát thương ×3 như Sói Tổ
   bear.x = g.player.x; bear.y = g.player.y;
   for (let i = 0; i < 200; i++) g.updateUltimate(1 / 60);
   assert.ok(list.some((e) => e.stunT > 0) && list[0].hp < 1e7);

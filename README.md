@@ -131,6 +131,14 @@ Mô phỏng 60 màn:
 | Bầy Sói | 60 | 0 | Bản 1.20: 69 lượt, 9 lần chết |
 | Thú Dữ | 120 (hết lượt) | 61 | Kẹt ở Địa ngục 4-5. Chưa có số liệu cũ để so |
 
+**Gấu Thần (tuyệt kỹ Thú Dữ): sát thương ×3** (`burst.dmgMult: 3`), giống Sói Tổ. Trước đây Gấu Thần thiếu hệ số này nên mỗi đòn chỉ mạnh bằng gấu thường.
+
+| | Trước | Sau |
+|---|---|---|
+| Sát thương mỗi giây lên boss (cấp 60, không đồ) | 2.752 | 4.769 |
+| Mô phỏng 60 màn, hạt giống 1 | 120 lượt (hết lượt), 61 lần chết, kẹt ở Địa ngục 4-5 | 67 lượt, 7 lần chết |
+| Mô phỏng 60 màn, hạt giống 2 | | 70 lượt, 10 lần chết |
+
 ## Tăng sức mạnh Pháp sư / Triệu hồi sư, sửa cấp quái tính giáp (bản 1.20)
 
 **Pháp sư** (`classes.json` → `mage.player`):
