@@ -172,7 +172,10 @@ export function computeStats(ch, data) {
   const skillBonus = { all: g.allSkills || 0 };
   for (const t of data.trees) skillBonus[t.id] = g[`${t.id}Skills`] || 0;
   const pb = passiveBonuses(ch, data, skillBonus);
-  const resAll = pct('resAll') + pb.resAll;
+  const start0 = getClass(ch, data).startAttributes || p.startAttributes || {};
+  // Kháng mọi loại của lớp (Pháp sư 15%) + theo Năng lượng cộng thêm (Pháp sư +1% mỗi 10 điểm).
+  const classRes = (p.classResist || 0) + Math.max(0, at.ene - (start0.ene ?? 0)) * (p.resistPerEne || 0);
+  const resAll = pct('resAll') + pb.resAll + classRes;
   const start = getClass(ch, data).startAttributes || p.startAttributes || {};
   const extraEne = Math.max(0, at.ene - (start.ene ?? 0));
   const st = {

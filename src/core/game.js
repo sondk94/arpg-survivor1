@@ -67,6 +67,8 @@ export class Game {
     this.viewH = opts.viewH || 720;
     this.W = this.map.size[0];
     this.H = this.map.size[1];
+    // Cấp quái dùng cho công thức giáp: theo thứ tự màn và độ khó (Bình thường 1–20, Ác mộng 21–40, Địa ngục 41–60).
+    this.armorLevel = Math.max(1, data.mapOrder.indexOf(this.map.id) + 1) + (this.diff.armorLevelOffset || 0);
     this.duration = this.cfg.run.duration;
     this.time = 0;
     this.timeShift = 0; // gọi boss sớm: đồng hồ màn nhảy tới lúc quái rút lui
@@ -493,7 +495,7 @@ export class Game {
     if (opts.boss) dmg *= this.pcfg.bossDmgTaken ?? 1;
     dmg *= this.ultDmgTakenMult();
     if (type === 'physical') {
-      const lvl = opts.level || this.map.level;
+      const lvl = opts.level || this.armorLevel;
       const a = this.stats.armor * this.armorMult();
       const red = Math.min(this.cfg.caps.armorReduction, a / (a + this.cfg.armor.base + this.cfg.armor.perMonsterLevel * lvl));
       dmg *= 1 - red;
@@ -503,6 +505,14 @@ export class Game {
       const res = Math.max(-1, Math.min(this.cfg.caps.playerResist, (this.stats.resist[type] || 0) + link - (this.diff.playerResistPenalty || 0)));
       dmg *= 1 - res;
       if (dmg < 0) dmg = 0;
+    }
+    // Khiên Mana (Pháp sư): một phần sát thương trừ vào mana, 1 mana đỡ hpPerMana máu.
+    const ms = this.pcfg.manaShield;
+    if (ms && dmg > 0 && p.mana > 0) {
+      const absorb = Math.min(dmg * ms.pct, p.mana * ms.hpPerMana);
+      p.mana -= absorb / ms.hpPerMana;
+      dmg -= absorb;
+      this.log.manaShield = (this.log.manaShield || 0) + absorb;
     }
     p.hp -= dmg;
     this.log.damageTaken[source] = (this.log.damageTaken[source] || 0) + dmg;

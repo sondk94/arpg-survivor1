@@ -25,7 +25,8 @@ export const MinionMixin = {
   minionMaxHp(sk, lvl) {
     // Đạt cấp tối đa của kỹ năng (cấp 20) thì máu gốc nhân thêm hpMaxLevelMult.
     const top = sk.minion.hpMaxLevelMult && lvl >= (sk.maxLevel || 20) ? sk.minion.hpMaxLevelMult : 1;
-    return P.lv(sk.minion.hp, lvl) * top * (this.stats.summonHpMult || 1) * this.ultMinionHpMult(sk);
+    // Máu thú nhân theo độ khó (Ác mộng ×2, Địa ngục ×3).
+    return P.lv(sk.minion.hp, lvl) * top * (this.stats.summonHpMult || 1) * this.ultMinionHpMult(sk) * (this.diff.minionMult || 1);
   },
 
   // Gọi thú: gọi bù đủ số con theo cấp kỹ năng. Không thiếu con nào thì không tốn mana.
@@ -79,8 +80,9 @@ export const MinionMixin = {
     const pb = this.stats.specials?.packBlood;
     if (pb && this.packRageT > 0) mult += pb.rage;
     const dealt = this.damageEnemy(e, this.rollSkill(sk, lvl, mult) * scale * (m.dmgScale || 1), sk.element, { critBonus: this.stats.summonCrit || 0 });
-    // Huyết Mạch Bầy Đàn: thú hút máu cho chính mình.
-    if (pb && dealt > 0) m.hp = Math.min(m.maxHp, m.hp + dealt * pb.leech);
+    // Thú hút máu cho chính mình: lớp Triệu hồi sư (minionLeech) + Huyết Mạch Bầy Đàn (bộ SSR).
+    const ml = (this.pcfg.minionLeech || 0) + (pb ? pb.leech : 0);
+    if (ml && dealt > 0) m.hp = Math.min(m.maxHp, m.hp + dealt * ml);
     // Nanh Độc: sói và sói đầu đàn gây độc cộng dồn.
     if ((m.kind === 'wolf' || m.kind === 'alpha') && !e.dead) {
       const vl = this.lvl('venom_fangs');
@@ -234,8 +236,9 @@ export const MinionMixin = {
     let dmg = amount * (m.dmgTaken || 1);
     if (type === 'physical') {
       const msk = this.data.skills[m.skillId];
-      const a = ((msk.minion.armor || 0) + (this.stats.summonArmor || 0)) * this.ultMinionArmorMult(msk);
-      const red = Math.min(this.cfg.caps.armorReduction, a / (a + this.cfg.armor.base + this.cfg.armor.perMonsterLevel * this.map.level));
+      // Giáp thú nhân theo độ khó (Ác mộng ×2, Địa ngục ×3).
+      const a = ((msk.minion.armor || 0) + (this.stats.summonArmor || 0)) * this.ultMinionArmorMult(msk) * (this.diff.minionMult || 1);
+      const red = Math.min(this.cfg.caps.armorReduction, a / (a + this.cfg.armor.base + this.cfg.armor.perMonsterLevel * this.armorLevel));
       dmg *= 1 - red;
     } else {
       dmg *= 1 - Math.min(this.cfg.caps.playerResist, Math.max(-1, (this.stats.summonResist || 0) - (this.diff.playerResistPenalty || 0)));

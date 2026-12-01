@@ -104,6 +104,7 @@ t('Giáp giảm sát thương vật lý theo Giáp ÷ (Giáp + 50 + 10 × cấp 
   const ch = P.createCharacter(data);
   const g = new Game(data, ch, { seed: 1, headless: true });
   g.stats.armor = 60; g.stats.dodge = 0;
+  g.player.mana = 0; // không để Khiên Mana đỡ
   const hp = g.player.hp;
   g.hurtPlayer(12, 'physical', 'test', { level: 1 });
   assert.ok(Math.abs(hp - g.player.hp - 12 * (1 - 60 / (60 + 50 + 10))) < 1e-9);
@@ -480,7 +481,7 @@ t('Độ khó: Ác mộng mở sau khi qua hết Bình thường; quái mạnh h
   assert.ok(Math.abs(zn.maxHp / zb.maxHp - n.hpMult) < 1e-9);
   assert.ok(Math.abs(zn.contact / zb.contact - n.dmgMult) < 1e-9);
   assert.equal(zn.resist.fire, n.monsterResist);
-  gn.stats.dodge = 0; gn.stats.resist.fire = 0;
+  gn.stats.dodge = 0; gn.stats.resist.fire = 0; gn.player.mana = 0; // tắt Khiên Mana
   const hp = gn.player.hp;
   gn.hurtPlayer(10, 'fire', 'test');
   assert.ok(Math.abs(hp - gn.player.hp - 10 * (1 + n.playerResistPenalty)) < 1e-9);
@@ -1288,7 +1289,7 @@ t('Sóng bùn: trúng thì mất máu và chậm 40%; đứng ở khe hở thì 
 
 t('Chiến Binh Kiên Cường: nhận 70% sát thương từ boss / trùm nhỏ; boss Địa ngục dùng hệ số sát thương ×7,5', () => {
   const w = bossArena('warrior'), m = bossArena('mage');
-  for (const g of [w, m]) { g.stats.dodge = 0; g.stats.armor = 0; g.player.hp = 1e6; }
+  for (const g of [w, m]) { g.stats.dodge = 0; g.stats.armor = 0; g.player.hp = 1e6; g.player.mana = 0; g.stats.resist.poison = 0; }
   w.hurtPlayer(100, 'poison', 'x', { boss: true }); m.hurtPlayer(100, 'poison', 'x', { boss: true });
   assert.ok(Math.abs((1e6 - w.player.hp) - 70) < 1e-6 && Math.abs((1e6 - m.player.hp) - 100) < 1e-6);
   w.player.invuln = 0; w.player.hp = 1e6;
@@ -1611,6 +1612,53 @@ t('Bot học tuyệt kỹ của nhánh chính ở cấp 30', () => {
   c.level = 30; c.skillPoints = 30; c.attrPoints = 0;
   botAllocate(c, data, 'fire');
   assert.equal(c.skills.ult_fire, 1);
+});
+
+t('Cấp quái cho công thức giáp theo màn và độ khó: Bình thường 1–20, Ác mộng 21–40, Địa ngục 41–60', () => {
+  const ch = P.createCharacter(data, 'warrior');
+  const mk = (mapId, difficulty) => new Game(data, ch, { seed: 1, headless: true, mapId, difficulty }).armorLevel;
+  assert.equal(mk(data.mapOrder[0], 'normal'), 1);
+  assert.equal(mk(data.mapOrder[19], 'normal'), 20);
+  assert.equal(mk(data.mapOrder[0], 'nightmare'), 21);
+  assert.equal(mk(data.mapOrder[19], 'hell'), 60);
+  const g = new Game(data, ch, { seed: 1, headless: true, mapId: data.mapOrder[19], difficulty: 'hell' });
+  g.stats.armor = 300; g.stats.dodge = 0; g.player.hp = 1e6;
+  g.hurtPlayer(1000, 'physical', 'x');
+  assert.ok(Math.abs(1e6 - g.player.hp - 1000 * (1 - 300 / (300 + 50 + 600))) < 1e-6);
+});
+
+t('Pháp sư: Khiên Mana đỡ 30% sát thương (1 mana đỡ 2 máu); +15% kháng mọi loại, +1% mỗi 10 Năng lượng cộng thêm', () => {
+  const ch = P.createCharacter(data, 'mage');
+  const g = new Game(data, ch, { seed: 1, headless: true });
+  g.stats.dodge = 0; g.stats.resist.poison = 0; g.player.hp = 1e6; g.player.mana = 1000;
+  g.hurtPlayer(100, 'poison', 'x');
+  assert.ok(Math.abs(1e6 - g.player.hp - 70) < 1e-6 && Math.abs(1000 - g.player.mana - 15) < 1e-6);
+  g.player.invuln = 0; g.player.mana = 5; g.player.hp = 1e6;
+  g.hurtPlayer(100, 'poison', 'x'); // chỉ đỡ được 10
+  assert.ok(Math.abs(1e6 - g.player.hp - 90) < 1e-6 && g.player.mana === 0);
+  const base = P.computeStats(ch, data).resist.poison;
+  assert.ok(Math.abs(base - 0.15) < 1e-9);
+  ch.attrs.ene += 50;
+  assert.ok(Math.abs(P.computeStats(ch, data).resist.poison - 0.2) < 1e-9);
+  const w = P.computeStats(P.createCharacter(data, 'warrior'), data).resist.poison;
+  assert.equal(w, 0);
+});
+
+t('Triệu hồi sư: máu và giáp thú ×2 Ác mộng, ×3 Địa ngục; thú hút 5% sát thương thành máu', () => {
+  const c = summoner({ summon_wolf: 10 });
+  const sk = data.skills.summon_wolf;
+  const hp = (difficulty) => new Game(data, c, { seed: 1, headless: true, difficulty }).minionMaxHp(sk, 10);
+  assert.ok(Math.abs(hp('nightmare') / hp('normal') - 2) < 1e-9 && Math.abs(hp('hell') / hp('normal') - 3) < 1e-9);
+  const g = new Game(data, c, { seed: 1, headless: true });
+  g.events = []; g.updateSpawner = () => {};
+  g.castSummon(sk, 10);
+  const m = g.minions[0];
+  m.hp = 1;
+  const e = g.spawnEnemy('zombie', m.x + 10, m.y); e.hp = e.maxHp = 1e9; e.resist = {};
+  g.stats.critChance = 0;
+  g.minionHit(m, e, sk, 10);
+  const dealt = 1e9 - e.hp;
+  assert.ok(dealt > 0 && Math.abs(m.hp - 1 - dealt * 0.05) < 1e-6);
 });
 
 // Nạp các file giao diện để bắt lỗi cú pháp (vd. khai báo trùng tên biến) mà các kiểm tra lõi không chạm tới.

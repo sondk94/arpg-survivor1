@@ -513,6 +513,8 @@ export class Panel {
       row('Kháng L/B/S/Độc', `${res('fire')} ${res('cold')} ${res('lightning')} ${res('poison')}`, `Tối đa ${pctStr(cfg.caps.playerResist)}. Ác mộng / Địa ngục trừ thêm kháng.`),
     ];
     if (st.leech) def.push(row('Hút máu', pctStr(st.leech), 'Phần trăm sát thương gây ra hồi thành máu.'));
+    if (pc.manaShield) def.push(row('Khiên Mana', pctStr(pc.manaShield.pct), `Nội tại Pháp sư: ${pctStr(pc.manaShield.pct)} sát thương nhận vào trừ vào mana thay vì máu, 1 mana đỡ ${pc.manaShield.hpPerMana} máu. Kháng mọi loại +${pctStr(pc.classResist || 0)}, thêm 1% mỗi 10 Năng lượng cộng thêm.`));
+    if (pc.minionLeech) def.push(row('Thú hút máu', pctStr(pc.minionLeech), 'Nội tại Triệu hồi sư: thú hồi máu bằng phần trăm sát thương gây ra. Ác mộng: máu và giáp thú ×2, Địa ngục ×3.'));
     if (isStr || st.hpRegen > 0.05) def.push(row('Hồi máu', `${st.hpRegen.toFixed(1)}/giây`));
     const resrc = [
       row('Mana', mana, `Mana gốc + Năng lượng × ${pc.manaPerEne ?? A.ene.mana} + cấp × ${pc.manaPerLevel} + đồ.`),

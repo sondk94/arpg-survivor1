@@ -109,6 +109,31 @@ Chỉ số cấp 1 so với pháp sư:
 | 10 | 438 / 378 (+16%) | 171 / 121 (+41%) | 5,8 / 7,7 giây |
 | 14 | 423 / 432 (−2%) | 239 / 177 (+36%) | 4,3 / 5,2 giây |
 
+## Tăng sức mạnh Pháp sư / Triệu hồi sư, sửa cấp quái tính giáp (bản 1.20)
+
+**Pháp sư** (`classes.json` → `mage.player`):
+- **Khiên Mana:** 30% sát thương nhận vào trừ vào mana thay vì máu; 1 mana đỡ 2 máu. Hết mana thì máu chịu hết.
+- **Kháng nguyên tố lớp:** +15% kháng mọi loại (lửa, băng, sét, độc), thêm 1% mỗi 10 điểm Năng lượng cộng thêm.
+
+**Triệu hồi sư:**
+- **Thú tăng theo độ khó:** máu và giáp thú ×2 ở Ác mộng, ×3 ở Địa ngục (`difficulties[].minionMult`).
+- **Thú hút máu:** mọi thú hồi máu bằng 5% sát thương gây ra (`summoner.player.minionLeech`). Cộng dồn với Huyết Mạch Bầy Đàn của bộ SSR.
+
+Bảng Thuộc tính có thêm dòng "Khiên Mana" (Pháp sư) và "Thú hút máu" (Triệu hồi sư).
+
+**Sửa lỗi cấp quái trong công thức giáp:**
+- Trước đây mọi màn đều tính quái cấp 1, nên giáp giữ nguyên tác dụng tới cuối game.
+- Nay cấp quái theo thứ tự màn và độ khó: Bình thường 1–20, Ác mộng 21–40, Địa ngục 41–60 (`difficulties[].armorLevelOffset`).
+- Ví dụ 300 giáp ở Địa ngục 4-5 giảm 300 / (300 + 50 + 600) = 32% sát thương, thay vì 75% như trước.
+
+Mô phỏng 60 màn:
+
+| Lớp | Số lượt | Chết | Trước khi tăng sức mạnh |
+|---|---|---|---|
+| Pháp sư Lửa | 73 | 13 | 120 lượt, kẹt ở Địa ngục 4-4 (62 lần chết) |
+| Chiến Binh Vũ Khí | 60 | 0 | Ở Địa ngục 4-5 nhận 8.061 sát thương (4,5 lần máu), máu thấp nhất 62% nhờ hút máu |
+| Triệu hồi sư Bầy Sói | 69 | 9 | 84 lượt (24 lần chết) |
+
 ## Chỉnh sửa theo góp ý (bản 1.20)
 
 1. **Bảng nhân vật tách thành 2 thẻ:**

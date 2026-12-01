@@ -143,7 +143,9 @@
       "rareMult": 1,
       "uniqueMult": 1,
       "color": "#d9b35c",
-      "bossHpMult": 7
+      "bossHpMult": 7,
+      "armorLevelOffset": 0,
+      "minionMult": 1
     },
     {
       "id": "nightmare",
@@ -158,7 +160,9 @@
       "uniqueMult": 1.5,
       "color": "#c06cff",
       "unlockAfter": "normal",
-      "bossHpMult": 3.5
+      "bossHpMult": 3.5,
+      "armorLevelOffset": 20,
+      "minionMult": 2
     },
     {
       "id": "hell",
@@ -174,7 +178,9 @@
       "color": "#ff4040",
       "unlockAfter": "nightmare",
       "bossHpMult": 2.5,
-      "bossDmgMult": 7.5
+      "bossDmgMult": 7.5,
+      "armorLevelOffset": 40,
+      "minionMult": 3
     }
   ],
   "summons": {
