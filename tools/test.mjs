@@ -1222,8 +1222,9 @@ function bossArena(classId = 'mage', diff = 'normal') {
   return g;
 }
 
-t('Kẻ Đào Mộ: chạm 20, xoay vòng Vung xẻng / Ném bia mộ / Độn thổ; độn thổ thì không trúng đòn', () => {
-  assert.equal(data.monsters.gravedigger.damage, 20);
+t('Kẻ Đào Mộ: chạm 40, mỗi 3 giây 1 chiêu, xoay vòng Vung xẻng / Ném bia mộ / Độn thổ; độn thổ thì không trúng đòn', () => {
+  const G = data.monsters.gravedigger;
+  assert.deepEqual([G.damage, G.sweep.damage, G.tombs.damage, G.tombs.count, G.burrow.damage, G.attackInterval], [40, 50, 36, 4, 60, 3]);
   const g = bossArena();
   const p = g.player;
   const m = g.spawnEnemy('gravedigger', p.x + 60, p.y);
@@ -1241,9 +1242,9 @@ t('Kẻ Đào Mộ: chạm 20, xoay vòng Vung xẻng / Ném bia mộ / Độn t
   assert.ok(g.log.damageTaken['Kẻ Đào Mộ (Vung xẻng)'] > 0);
 });
 
-t('Chúa Đầm Lầy: chạm 15, Vồ 35, 5 vũng độc nhân hệ số, thêm Phun độc và Sóng bùn; giai đoạn 2 Vồ đôi', () => {
+t('Chúa Đầm Lầy: chạm 30, Vồ 70, 6 vũng độc nhân hệ số, mỗi 1,9 giây 1 chiêu, thêm Phun độc và Sóng bùn; giai đoạn 2 Vồ đôi', () => {
   const S = data.monsters.swamp_lord;
-  assert.deepEqual([S.damage, S.slam.damage, S.pools.count, S.pools.dps, S.attackInterval], [15, 35, 5, 7, 2.6]);
+  assert.deepEqual([S.damage, S.slam.damage, S.pools.count, S.pools.dps, S.attackInterval, S.spit.damage, S.spit.volleys, S.wave.damage], [30, 70, 6, 14, 1.9, 24, 4, 50]);
   const g = bossArena('mage', 'nightmare');
   const p = g.player;
   g.spawnBoss('swamp_lord');
@@ -1262,7 +1263,7 @@ t('Chúa Đầm Lầy: chạm 15, Vồ 35, 5 vũng độc nhân hệ số, thêm
   const n0 = g.shots.length;
   g.resolvePending({ kind: 'volley', src: b, def: S.spit, dmg: 1 });
   assert.equal(g.shots.length - n0, S.spit.count); // mỗi loạt 5 viên
-  assert.ok(Math.abs(poolDps - 7 * b.dmgMult) < 1e-6, 'vũng độc nhân hệ số sát thương');
+  assert.ok(Math.abs(poolDps - 14 * b.dmgMult) < 1e-6, 'vũng độc nhân hệ số sát thương');
   // giai đoạn 2: Vồ đôi
   b.hp = b.maxHp * 0.4;
   let teles = 0, prev = null;
@@ -1541,7 +1542,7 @@ t('Tuyệt kỹ Huyết: +3% hút máu vượt trần; máu thấp thì +60% sá
   assert.ok(!g.ultActive && g.player.hp > h + g.stats.maxHp * 0.29);
 });
 
-t('Tuyệt kỹ Bầy Sói: sói +20% máu; bộc phát gọi Sói Tổ 20 giây, hú gọi lại sói đã chết', () => {
+t('Tuyệt kỹ Bầy Sói: sói +20% máu; Sói Tổ tồn tại đến khi hết máu, hú gọi lại sói chết, chết thì 15 giây sau gọi lại', () => {
   const g = ultArena('summoner', { summon_wolf: 10, ult_pack: 1 });
   const sk = data.skills.summon_wolf;
   const g0 = ultArena('summoner', { summon_wolf: 10 });
@@ -1553,13 +1554,22 @@ t('Tuyệt kỹ Bầy Sói: sói +20% máu; bộc phát gọi Sói Tổ 20 giây
   g.updateUltimate(0.01);
   assert.equal(g.ultActive?.id, 'ult_pack');
   const big = g.minions.find((m) => m.ult);
-  assert.ok(big && big.ttl === 20 && big.maxHp >= g.minionMaxHp(data.skills.alpha_wolf, 1) * 5 - 1e-6);
+  assert.ok(big && big.ttl === undefined && big.maxHp >= g.minionMaxHp(data.skills.alpha_wolf, 1) * 5 - 1e-6);
   g.updateUltimate(1 / 60);
   assert.equal(g.minions.filter((m) => !m.special).length, wolves);
   assert.ok(g.buffs.some((b) => b.id === 'ult_howl'));
+  for (let i = 0; i < 60 * 40; i++) g.updateUltimate(1 / 60); // 40 giây: vẫn còn
+  assert.ok(g.ultActive && !big.dead);
+  g.hurtMinion(big, 1e12, 'physical', null);
+  g.updateUltimate(1 / 60);
+  assert.ok(!g.ultActive && Math.abs(g.skillState.ult_pack.cd - 15) < 0.05);
+  for (let i = 0; i < 60 * 14; i++) g.updateUltimate(1 / 60);
+  assert.ok(!g.ultActive);
+  for (let i = 0; i < 60 * 2; i++) g.updateUltimate(1 / 60);
+  assert.ok(g.ultActive && g.minions.some((m) => m.ult && !m.dead));
 });
 
-t('Tuyệt kỹ Thú Dữ: gấu +25% máu, giáp; Gấu Thần nhận 50% sát thương, đập đất choáng', () => {
+t('Tuyệt kỹ Thú Dữ: gấu +25% máu, giáp; Gấu Thần tồn tại đến khi hết máu, nhận 50% sát thương, đập đất choáng', () => {
   const g = ultArena('summoner', { summon_bear: 10, ult_beast: 1 });
   const list = crowd(g, 16, 120);
   g.updateUltimate(0.01);
@@ -1574,7 +1584,7 @@ t('Tuyệt kỹ Thú Dữ: gấu +25% máu, giáp; Gấu Thần nhận 50% sát 
   assert.ok(Math.abs(hp - bear.hp - 50 * (1 - res)) < 1e-6);
 });
 
-t('Tuyệt kỹ Bầy Đàn: phượng hoàng 15 giây đốt quái; khi biến mất gọi lại và hồi đầy máu thú', () => {
+t('Tuyệt kỹ Bầy Đàn: phượng hoàng tồn tại đến khi hết máu, đốt quái; chết thì gọi lại, hồi đầy máu thú, 15 giây sau có lại', () => {
   const g = ultArena('summoner', { summon_crows: 10, ult_swarm: 1 });
   const sk = data.skills.summon_crows;
   g.castSummon(sk, 10);
@@ -1584,8 +1594,14 @@ t('Tuyệt kỹ Bầy Đàn: phượng hoàng 15 giây đốt quái; khi biến 
   const list = crowd(g, 3, 200);
   g.updateUltimate(0.01);
   assert.equal(g.ultActive?.id, 'ult_swarm');
-  for (let i = 0; i < 15 * 60 + 5; i++) g.updateUltimate(1 / 60);
-  assert.ok(!g.ultActive && list[0].hp < 1e7);
+  const ph = g.minions.find((m) => m.kind === 'phoenix');
+  assert.ok(ph && !ph.flying && ph.noAttack);
+  for (let i = 0; i < 20 * 60; i++) g.updateUltimate(1 / 60);
+  assert.ok(g.ultActive && list[0].hp < 1e7);
+  g.hurtMinion(ph, 1e12, 'physical', null);
+  g.minions = g.minions.filter((m) => !m.dead);
+  g.updateUltimate(1 / 60);
+  assert.ok(!g.ultActive && g.skillState.ult_swarm.cd > 14.9);
   assert.equal(g.minions.length, n);
   assert.ok(g.minions.every((m) => m.hp === m.maxHp));
 });

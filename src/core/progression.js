@@ -402,6 +402,21 @@ export function respec(ch, data) {
   return 'ok';
 }
 
+// Tẩy điểm thuộc tính: chỉ trả lại điểm thuộc tính, giữ kỹ năng. Giá bằng ½ tẩy điểm toàn bộ.
+export function respecAttrsCost(ch, data) {
+  return Math.round(respecCost(ch, data) * (data.items.respecAttrsMult ?? 0.5));
+}
+
+export function respecAttrs(ch, data) {
+  const cost = respecAttrsCost(ch, data);
+  if (ch.gold < cost) return `Cần ${cost} vàng`;
+  const p = data.config.player;
+  ch.gold -= cost;
+  ch.attrs = { ...(getClass(ch, data).startAttributes || p.startAttributes) };
+  ch.attrPoints = (p.startAttrPoints || 0) + (ch.level - 1) * p.attrPointsPerLevel;
+  return 'ok';
+}
+
 // Tẩy điểm kỹ năng: chỉ trả lại điểm kỹ năng (kể cả tuyệt kỹ), giữ điểm thuộc tính. Giá bằng ½ tẩy điểm toàn bộ.
 export function respecSkillsCost(ch, data) {
   return Math.round(respecCost(ch, data) * (data.items.respecSkillsMult ?? 0.5));

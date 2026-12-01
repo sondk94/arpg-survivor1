@@ -234,7 +234,8 @@ function describeUltimate(sk, ch, data, stats, mult) {
   const tp = P.ultimateTreePct(ch, sk, data);
   if (sk.damage) lines.push(['Sát thương bộc phát', range(P.hitRange(sk, 1, stats), mult + tp)]);
   if (b.duration) lines.push(['Thời lượng', `${num(b.duration)} giây`]);
-  lines.push(['Hồi chiêu', `${sk.cooldown} giây`]);
+  if (sk.persistent) lines.push(['Tồn tại', 'đến khi hết máu'], ['Gọi lại sau khi chết', `${sk.respawn} giây`]);
+  else lines.push(['Hồi chiêu', `${sk.cooldown} giây`]);
   lines.push(['Theo nhánh', `+${pct(tp)} (${pct(sk.treePct)} mỗi điểm)`]);
   return lines;
 }

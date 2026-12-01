@@ -491,9 +491,9 @@ export class Renderer {
         ctx.globalAlpha = 0.8;
         drawWolf(ctx, m, face, ph, true);
         ctx.globalAlpha = 1;
-      } else drawWolf(ctx, m, face, ph, m.kind === 'alpha');
+      } else if (m.kind !== 'phoenix') drawWolf(ctx, m, face, ph, m.kind === 'alpha'); // phượng hoàng vẽ ở drawUltimate
       if (m.hp < m.maxHp) {
-        const bw = Math.max(22, m.r * 2), y = m.y - m.r * 1.6 - 6;
+        const bw = Math.max(22, m.r * 2), y = m.kind === 'phoenix' ? m.y - 30 - 34 : m.y - m.r * 1.6 - 6;
         ctx.fillStyle = 'rgba(0,0,0,0.6)';
         ctx.fillRect(m.x - bw / 2, y, bw, 3);
         ctx.fillStyle = '#5fbf6a';

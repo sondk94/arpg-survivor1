@@ -163,6 +163,7 @@ export const MinionMixin = {
         }
         m.target = best;
       }
+      if (m.noAttack) m.target = null; // phượng hoàng: chỉ đi theo người chơi
       let tx, ty, stop;
       const t = m.target;
       if (t) {

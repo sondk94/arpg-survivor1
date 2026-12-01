@@ -101,7 +101,7 @@
     "name": "Kẻ Đào Mộ",
     "ai": "miniboss",
     "hp": 600,
-    "damage": 20,
+    "damage": 40,
     "damageType": "physical",
     "speed": 48,
     "xp": 400,
@@ -116,7 +116,7 @@
       "lightning": 0,
       "poison": 0
     },
-    "attackInterval": 4,
+    "attackInterval": 3,
     "phase2": {
       "hpPct": 0.5,
       "summonInterval": 4,
@@ -130,45 +130,45 @@
     "sweep": {
       "range": 120,
       "telegraph": 0.6,
-      "damage": 25,
+      "damage": 50,
       "knockback": 220,
       "trigger": 170
     },
     "tombs": {
-      "count": 3,
+      "count": 4,
       "spread": 70,
       "radius": 50,
       "delay": 0.8,
-      "damage": 18
+      "damage": 36
     },
     "burrow": {
       "hide": 1.2,
       "telegraph": 0.8,
       "radius": 90,
-      "damage": 30
+      "damage": 60
     }
   },
   "swamp_lord": {
     "name": "Chúa Đầm Lầy",
     "ai": "boss",
     "hp": 2500,
-    "damage": 15,
+    "damage": 30,
     "damageType": "physical",
     "speed": 70,
     "xp": 800,
     "radius": 42,
     "color": "#3f6b4a",
-    "attackInterval": 2.6,
+    "attackInterval": 1.9,
     "slam": {
       "telegraph": 1.0,
-      "damage": 35,
+      "damage": 70,
       "dashSpeed": 820,
       "recover": 0.5
     },
     "pools": {
-      "count": 5,
+      "count": 6,
       "duration": 5,
-      "dps": 7,
+      "dps": 14,
       "radius": 55,
       "spread": 140,
       "landDelay": 0.7,
@@ -192,13 +192,13 @@
     },
     "spit": {
       "castTime": 0.5,
-      "volleys": 3,
+      "volleys": 4,
       "volleyGap": 0.35,
       "count": 5,
       "spreadDeg": 60,
       "speed": 260,
       "radius": 8,
-      "damage": 12,
+      "damage": 24,
       "range": 520
     },
     "wave": {
@@ -207,14 +207,14 @@
       "duration": 1.2,
       "width": 40,
       "gapDeg": 50,
-      "damage": 25,
+      "damage": 50,
       "slowPct": 0.4,
       "slowDur": 2
     },
     "phase3": {
       "hpPct": 0.25,
-      "stormInterval": 4,
-      "stormCount": 3,
+      "stormInterval": 3,
+      "stormCount": 4,
       "stormSpread": 300
     }
   }

@@ -126,6 +126,8 @@ export class Panel {
       return;
     }
     if (d.learn) { ev.stopPropagation(); this.learn(d.learn); return; }
+    if (d.respec) { this.doRespec(d.respec); return; }
+    if (d.salvage !== undefined) { this.salvageClick(); return; }
     if (d.replace !== undefined) {
       const id = this.pendingLearn;
       this.dialog.classList.add('hidden');
@@ -353,6 +355,21 @@ export class Panel {
     return (this._rng ||= new RNG((Date.now() >>> 0) || 1));
   }
 
+  // Nút "Tách mảnh": có món đang chọn trong kho thì tách món đó, không thì mở / đóng tách mảnh hàng loạt.
+  salvageClick() {
+    const it = this.selItem();
+    if (this.sel?.where === 'inv' && it && it.type !== 'rune') {
+      if (it.locked) { this.flash('Món này đã khoá'); return; }
+      if (it.rarity === 'ssr') { this.flash('Đồ Thần thoại không tách mảnh được'); return; }
+      this.doCraft('salvage');
+      return;
+    }
+    this.salvageMode = !this.salvageMode;
+    this.sel = null;
+    this.render();
+    if (this.salvageMode) this.flash('Chọn một món trong kho rồi bấm "Tách mảnh", hoặc tách hàng loạt bên dưới');
+  }
+
   doCraft(action) {
     if (!this.sel) return;
     const it = this.selItem();
@@ -383,27 +400,52 @@ export class Panel {
       this.tree = myTrees[0];
       this.selected = this.data.skillList.find((x) => x.tree === this.tree).id;
     }
-    const tabs = [['char', 'Nhân vật'], ['items', 'Đồ đạc']];
+    const tabs = [['char', 'Thuộc tính'], ['skills', 'Kỹ năng'], ['items', 'Đồ đạc']];
     if (this.village) tabs.push(['stash', 'Rương chung'], ['craft', 'Lò chế']);
     if (!this.village && (this.tab === 'stash' || this.tab === 'craft')) this.tab = 'items';
-    const pts = ch.attrPoints + ch.skillPoints;
-    this.tabsEl.innerHTML = tabs.map(([id, n]) => `<button class="tab ${this.tab === id ? 'on' : ''}" data-tab="${id}">${n}${id === 'char' && pts ? ` <span class="badge">${pts}</span>` : ''}</button>`).join('') +
+    const badge = { char: ch.attrPoints, skills: ch.skillPoints };
+    this.tabsEl.innerHTML = tabs.map(([id, n]) => `<button class="tab ${this.tab === id ? 'on' : ''}" data-tab="${id}">${n}${badge[id] ? ` <span class="badge">${badge[id]}</span>` : ''}</button>`).join('') +
       `<span class="gold">${ch.gold.toLocaleString('vi-VN')} vàng · ${(ch.shards || 0).toLocaleString('vi-VN')} mảnh</span>`;
     if (this.tab === 'char') this.renderChar();
+    else if (this.tab === 'skills') this.renderSkillTab();
     else if (this.tab === 'items') this.renderItems(false);
     else if (this.tab === 'craft') this.renderCraft();
     else this.renderItems(true);
     const hasChanges = JSON.stringify(P.snapshot(ch)) !== JSON.stringify(this.snap);
     this.root.querySelector('#btn-undo').disabled = !hasChanges;
-    this.root.querySelector('#btn-undo').classList.toggle('hidden', this.tab !== 'char');
+    this.root.querySelector('#btn-undo').classList.toggle('hidden', this.tab !== 'char' && this.tab !== 'skills');
   }
 
+  // Bảng thuộc tính và bảng kỹ năng là 2 thẻ riêng.
   renderChar() {
-    this.body.innerHTML = '<div class="panel-cols"><section id="attr-col"></section><section id="skill-col"></section></div>';
+    this.body.innerHTML = '<div class="panel-cols one attr-tab"><section id="attr-col"></section></div>';
     this.attrEl = this.body.querySelector('#attr-col');
-    this.skillEl = this.body.querySelector('#skill-col');
     this.renderAttrs();
+  }
+
+  renderSkillTab() {
+    this.body.innerHTML = '<div class="panel-cols one"><section id="skill-col"></section></div>';
+    this.skillEl = this.body.querySelector('#skill-col');
     this.renderSkills();
+  }
+
+  // Nút tẩy điểm nằm cùng dòng với số điểm còn dư. Chỉ dùng được ở làng.
+  respecBtn(kind) {
+    const cost = kind === 'attrs' ? P.respecAttrsCost(this.ch, this.data) : P.respecSkillsCost(this.ch, this.data);
+    const ok = this.village && this.ch.gold >= cost;
+    const tip = !this.village ? 'Chỉ tẩy điểm được ở làng' : this.ch.gold < cost ? `Cần ${cost} vàng` : kind === 'attrs' ? 'Trả lại toàn bộ điểm thuộc tính, giữ kỹ năng' : 'Trả lại toàn bộ điểm kỹ năng (kể cả tuyệt kỹ), giữ thuộc tính';
+    return `<button class="mini respec" data-respec="${kind}" ${ok ? '' : 'disabled'} title="${esc(tip)}">Tẩy điểm (${cost.toLocaleString('vi-VN')} vàng)</button>`;
+  }
+
+  doRespec(kind) {
+    const cost = kind === 'attrs' ? P.respecAttrsCost(this.ch, this.data) : P.respecSkillsCost(this.ch, this.data);
+    const what = kind === 'attrs' ? 'điểm thuộc tính' : 'điểm kỹ năng (kể cả tuyệt kỹ)';
+    if (!confirm(`Tẩy ${what} với giá ${cost.toLocaleString('vi-VN')} vàng? Toàn bộ ${what} được trả lại để cộng lại.`)) return;
+    const res = kind === 'attrs' ? P.respecAttrs(this.ch, this.data) : P.respecSkills(this.ch, this.data);
+    if (res !== 'ok') { this.flash(res); return; }
+    this.snap = P.snapshot(this.ch); // không cho hoàn tác về trước khi tẩy
+    this.flash(`Đã tẩy ${what}`);
+    this.changed();
   }
 
   renderAttrs() {
@@ -477,7 +519,7 @@ export class Panel {
       row('Hồi mana', `${st.manaRegen.toFixed(1)}/giây`, 'Theo % mana tối đa mỗi giây, cộng % hồi mana từ đồ.'),
     ];
     this.attrEl.innerHTML = `
-      <div class="pts ${ch.attrPoints ? 'has' : ''}">Điểm thuộc tính: <b>${ch.attrPoints}</b> <small>(Shift + bấm: cộng 5)</small></div>
+      <div class="pts ${ch.attrPoints ? 'has' : ''}"><span class="pts-row">Điểm thuộc tính: <b>${ch.attrPoints}</b>${this.respecBtn('attrs')}</span> <small>(Shift + bấm: cộng 5)</small></div>
       ${rows}
       <div class="dgroups">
         <div class="dgroup"><h6>Tấn công</h6>${atk.join('')}</div>
@@ -537,7 +579,7 @@ export class Panel {
     }).join('');
 
     this.skillEl.innerHTML = `
-      <div class="pts ${ch.skillPoints ? 'has' : ''}">Điểm kỹ năng: <b>${ch.skillPoints}</b> <small>${data.config.testMode ? 'Chế độ thử nghiệm: mốc mở kỹ năng được nén' : ''}</small></div>
+      <div class="pts ${ch.skillPoints ? 'has' : ''}"><span class="pts-row">Điểm kỹ năng: <b>${ch.skillPoints}</b>${this.respecBtn('skills')}</span> <small>${data.config.testMode ? 'Chế độ thử nghiệm: mốc mở kỹ năng được nén' : ''}</small></div>
       <div class="slots">${slots}</div>
       <div class="tree-tabs">${treeTabs}</div>
       <div class="tree-wrap">
@@ -754,7 +796,7 @@ export class Panel {
     const invHtml = ch.inventory.map((it, i) => this.cellHtml(it, 'inv', i)).join('');
     const used = ch.inventory.filter(Boolean).length;
     const it = this.selItem();
-    const tools = stashMode ? '' : (this.village ? this.bulkBarHtml('sell') + this.buybackHtml() : '') + this.lootFilterHtml();
+    const tools = stashMode ? '' : (this.salvageMode ? this.bulkBarHtml('salvage') : '') + (this.village ? this.bulkBarHtml('sell') + this.buybackHtml() : '') + this.lootFilterHtml();
     let detail = '<div class="muted hint">Rê chuột vào đồ để xem chỉ số. Bấm để chọn, bấm đúp: mặc / tháo' + (stashMode ? ' / chuyển rương' : '') + `. Ctrl + bấm: ${this.village ? 'bán ngay' : 'đánh dấu rác'}.<br>↑ tốt hơn · ↓ kém hơn · ✕ lớp khác / chưa đủ yêu cầu · 🔒 khoá.</div>` + tools;
     if (it) {
       const s = this.sel;
@@ -774,6 +816,7 @@ export class Panel {
       if (s.where === 'inv' && this.village && !it.locked) btn.push(`<button data-act="sell">Bán${I.runeQty(it) > 1 ? ` cả ô ×${I.runeQty(it)}` : ''} (${I.sellValue(it, data)} vàng)</button>`);
       if (s.where === 'inv' && !this.village && !it.locked) btn.push(`<button data-act="junk">${it.junk ? 'Bỏ đánh dấu rác' : 'Đánh dấu rác (bán khi về làng)'}</button>`);
       if (s.where === 'inv' && !this.village && !it.locked) btn.push('<button data-act="drop" class="ghost">Vứt bỏ</button>');
+      if (s.where === 'inv' && !it.locked && it.type !== 'rune' && it.rarity !== 'ssr') btn.push(`<button data-salvage>Tách mảnh (+${I.salvageValue(it, data)} mảnh)</button>`);
       if (s.where !== 'stash') btn.push(`<button data-act="lock" class="ghost">${it.locked ? 'Mở khoá' : '🔒 Khoá'}</button>`);
       const col = it.type === 'rune' ? data.runes.byId[it.rune].color : data.items.rarities[it.rarity].color;
       detail = `<div class="sel-item" data-tipcell="${s.where}:${s.key}" style="--rc:${col}"><b>${esc(it.name)}${I.runeQty(it) > 1 ? ` ×${I.runeQty(it)}` : ''}</b><small>rê chuột vào đây hoặc vào ô đồ để xem chỉ số</small></div><div class="item-btns">${btn.join('')}</div>${tools}`;
@@ -785,7 +828,7 @@ export class Panel {
     }
     this.body.innerHTML = `<div class="items-wrap ${stashMode ? 'stash-mode' : ''}">
       ${stashMode ? stashHtml : `<section class="paperdoll"><h4>Trang bị</h4><div class="eqgrid">${eqHtml}</div></section>`}
-      <section class="inv"><h4>Kho đồ <small>${used}/${ch.inventory.length}</small> <button data-sort class="mini">Sắp xếp</button></h4><div class="grid inv-grid">${invHtml}</div></section>
+      <section class="inv"><h4>Kho đồ <small>${used}/${ch.inventory.length}</small> <button data-sort class="mini">Sắp xếp</button> <button data-salvage class="mini" title="Chọn một món trong kho rồi bấm để tách thành mảnh; chưa chọn thì mở tách mảnh hàng loạt">Tách mảnh</button></h4><div class="grid inv-grid">${invHtml}</div></section>
       <section class="idetail">${detail}</section>
     </div>`;
   }
