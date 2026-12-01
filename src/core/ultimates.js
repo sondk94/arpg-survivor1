@@ -48,8 +48,15 @@ export const UltimateMixin = {
     if (this.ultActive) {
       const a = this.ultActive;
       a.t += dt;
-      this.ultTick(sk, a, dt);
-      if (a.t >= a.dur) { this.ultEnd(sk, a); this.ultActive = null; }
+      // Thú tuyệt kỹ (Triệu hồi sư): tồn tại đến khi hết máu; chết thì hồi chiêu `respawn` giây rồi gọi lại.
+      if (sk.persistent && (!a.pet || a.pet.dead)) {
+        this.ultEnd(sk, a);
+        this.ultActive = null;
+        st.cd = st.cdMax = sk.respawn;
+      } else {
+        this.ultTick(sk, a, dt);
+        if (a.t >= a.dur) { this.ultEnd(sk, a); this.ultActive = null; }
+      }
     }
     st.cd = Math.max(0, st.cd - dt);
     if (st.cd > 0 || this.ultActive || this.victory) return;
@@ -58,8 +65,8 @@ export const UltimateMixin = {
     this.ultCheckT = 0.25;
     if (!this.ultTriggered(sk)) return;
     if (this.ultStart(sk) === false) return;
-    st.cd = sk.cooldown;
-    st.cdMax = sk.cooldown;
+    st.cd = sk.persistent ? 0 : sk.cooldown;
+    st.cdMax = sk.persistent ? sk.respawn : sk.cooldown;
     this.log.ults = (this.log.ults || 0) + 1;
     this.showBanner(sk.name, 1.6);
     this.emit({ type: 'shake', amount: 5 });
@@ -68,7 +75,7 @@ export const UltimateMixin = {
   ultStart(sk) {
     const b = sk.burst;
     const p = this.player;
-    const a = { id: sk.id, t: 0, dur: b.duration || 0, next: 0, x: p.x, y: p.y };
+    const a = { id: sk.id, t: 0, dur: sk.persistent ? Infinity : b.duration || 0, next: 0, x: p.x, y: p.y };
     switch (sk.id) {
       case 'ult_cold': {
         a.list = [];
@@ -101,13 +108,24 @@ export const UltimateMixin = {
         m.kind = 'spirit';
         m.cleave = b.cleave;
         a.howlT = 0;
+        a.pet = m;
         break;
       }
       case 'ult_beast': {
         const m = this.spawnBigMinion(this.data.skills.summon_bear, 'summon_bear', b, 2);
         m.dmgTaken = b.dmgTaken;
         a.slamT = b.slamEvery;
-        a.bear = m;
+        a.bear = a.pet = m;
+        break;
+      }
+      case 'ult_swarm': {
+        // Phượng hoàng: đi theo người chơi, quái đánh được (để có thể chết), không cắn; mỗi giây rải lửa.
+        const m = this.spawnBigMinion(this.data.skills.summon_crows, 'summon_crows', b, 2.4);
+        m.kind = 'phoenix';
+        m.flying = false;
+        m.noAttack = true;
+        m.dmgScale = 0;
+        a.pet = m;
         break;
       }
       default:
@@ -129,7 +147,7 @@ export const UltimateMixin = {
     m.maxHp = m.hp = this.minionMaxHp(base, lvl) * b.hpMult;
     m.dmgScale = (b.dmgMult || 1) * (1 + P.ultimateTreePct(this.ch, ult, this.data));
     m.taunt = b.taunt;
-    m.ttl = b.duration;
+    if (b.duration) m.ttl = b.duration; // không có thời lượng: tồn tại đến khi hết máu
     this.addFx({ kind: 'nova', x: m.x, y: m.y, dur: 0.7, r: 120, color: ult.color });
     return m;
   },
@@ -232,8 +250,8 @@ export const UltimateMixin = {
         break;
       }
       case 'ult_swarm': {
-        a.x += (p.x - a.x) * Math.min(1, dt * 3);
-        a.y += (p.y - 70 - a.y) * Math.min(1, dt * 3);
+        const ph = a.pet || p;
+        a.x = ph.x; a.y = ph.y - 30;
         a.next -= dt;
         if (a.next > 0) break;
         a.next += b.interval;

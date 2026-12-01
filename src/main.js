@@ -59,7 +59,7 @@ class App {
       onClosed: () => this.onPanelClosed(),
       onChanged: () => { this.refresh(); this.save(); },
     });
-    $('#btn-plus').addEventListener('click', () => this.togglePanel());
+    $('#btn-plus').addEventListener('click', () => this.togglePanel(this.ch?.attrPoints ? 'char' : this.ch?.skillPoints ? 'skills' : undefined));
     $('#btn-boss').addEventListener('click', () => this.callBoss());
     setupDebug($('#debug'), this);
     $('#debug').classList.toggle('hidden', !this.ui.debugVisible);
@@ -145,10 +145,12 @@ class App {
       }
       if ((k === 'Escape' || k === 'Tab' || k === 'c' || k === 'C') && this.panel.isOpen) this.panel.close();
       else if ((k === 'i' || k === 'I') && document.activeElement?.tagName !== 'TEXTAREA') this.togglePanel('items');
+      else if ((k === 'k' || k === 'K') && !typing) this.togglePanel('skills');
       return;
     }
     if (k === 'Tab' || k === 'c' || k === 'C') this.togglePanel('char');
     else if (k === 'i' || k === 'I') this.togglePanel('items');
+    else if (k === 'k' || k === 'K') this.togglePanel('skills');
     else if (k === 'Escape' && this.panel.isOpen) this.panel.close();
     else if (k === 'b' || k === 'B') this.callBoss();
     else if (['1', '2', '3', '4'].includes(k) && !this.panel.isOpen && this.game && !this.game.over) {
@@ -257,7 +259,7 @@ class App {
     if (!mapId || !P.unlockedMaps(this.ch, this.data, diff).includes(mapId)) mapId = this.defaultMap();
     this.selectedMap = mapId;
     if (!P.hasActiveSkill(this.ch)) {
-      this.panel.open('char');
+      this.panel.open('skills');
       this.panel.flash('Hãy học ít nhất một kỹ năng chủ động trước khi vào bản đồ');
       return;
     }
@@ -451,7 +453,7 @@ class App {
       this.save();
       this.state = 'village';
       this.renderVillage();
-      this.panel.open('char');
+      this.panel.open('skills');
       this.panel.flash('Chọn kỹ năng đầu tiên rồi vào màn 1-1');
     };
     nameEl.onkeydown = (e) => { if (e.key === 'Enter') $('#s-make').click(); };
@@ -830,7 +832,7 @@ class App {
       if (res !== 'ok') alert(res);
       this.villageModal = null;
       after();
-      if (res === 'ok') this.panel.open('char');
+      if (res === 'ok') this.panel.open('skills');
     };
     const box = q('#v-codebox');
     q('#v-export').onclick = () => {

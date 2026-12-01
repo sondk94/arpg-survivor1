@@ -19,7 +19,14 @@
         "vit": 15,
         "ene": 30
       },
-      "player": {}
+      "player": {
+        "manaShield": {
+          "pct": 0.3,
+          "hpPerMana": 2
+        },
+        "classResist": 0.15,
+        "resistPerEne": 0.001
+      }
     },
     {
       "id": "warrior",
@@ -84,7 +91,8 @@
         "manaRegenPct": 0.07,
         "moveSpeed": 160,
         "radius": 14,
-        "baseArmor": 5
+        "baseArmor": 5,
+        "minionLeech": 0.05
       }
     }
   ]

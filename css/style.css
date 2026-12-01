@@ -481,3 +481,12 @@ button.go small { font-size: 11px; font-weight: 400; color: #e8d3a0; }
 .node.ultimate { border-color: #c9a04a; border-radius: 14px; box-shadow: 0 0 10px rgba(255,190,80,.35); background: radial-gradient(circle at 50% 40%, #2a2112, #12110e); }
 .node.ultimate.learned { border-color: #ffd27a; box-shadow: 0 0 16px rgba(255,210,122,.7); }
 .node.ultimate .lock { text-align: center; font-size: 11px; line-height: 1.25; }
+/* Thẻ Thuộc tính / Kỹ năng tách riêng; nút tẩy điểm cùng dòng số điểm dư */
+.panel-cols.one { grid-template-columns: 1fr; }
+/* Thẻ Thuộc tính: cột trái cộng điểm, cột phải bảng chỉ số chi tiết */
+.attr-tab #attr-col { border-right: 0; display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); column-gap: 32px; align-items: start; }
+.attr-tab #attr-col > *:not(.dgroups) { grid-column: 1; }
+.attr-tab .dgroups { grid-column: 2; grid-row: 1 / span 30; margin-top: 0; gap: 14px; }
+@media (max-width: 760px) { .attr-tab #attr-col { grid-template-columns: 1fr; } .attr-tab .dgroups { grid-column: 1; grid-row: auto; } }
+.pts-row { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pts .respec { margin-left: 6px; }

@@ -109,6 +109,75 @@ Chỉ số cấp 1 so với pháp sư:
 | 10 | 438 / 378 (+16%) | 171 / 121 (+41%) | 5,8 / 7,7 giây |
 | 14 | 423 / 432 (−2%) | 239 / 177 (+36%) | 4,3 / 5,2 giây |
 
+## Tăng sức mạnh Pháp sư / Triệu hồi sư, sửa cấp quái tính giáp (bản 1.20)
+
+**Pháp sư** (`classes.json` → `mage.player`):
+- **Khiên Mana:** 30% sát thương nhận vào trừ vào mana thay vì máu; 1 mana đỡ 2 máu. Hết mana thì máu chịu hết.
+- **Kháng nguyên tố lớp:** +15% kháng mọi loại (lửa, băng, sét, độc), thêm 1% mỗi 10 điểm Năng lượng cộng thêm.
+
+**Triệu hồi sư:**
+- **Thú tăng theo độ khó:** máu và giáp thú ×2 ở Ác mộng, ×3 ở Địa ngục (`difficulties[].minionMult`).
+- **Thú hút máu:** mọi thú hồi máu bằng 5% sát thương gây ra (`summoner.player.minionLeech`). Cộng dồn với Huyết Mạch Bầy Đàn của bộ SSR.
+
+Bảng Thuộc tính có thêm dòng "Khiên Mana" (Pháp sư) và "Thú hút máu" (Triệu hồi sư).
+
+**Sửa lỗi cấp quái trong công thức giáp:**
+- Trước đây mọi màn đều tính quái cấp 1, nên giáp giữ nguyên tác dụng tới cuối game.
+- Nay cấp quái theo thứ tự màn và độ khó: Bình thường 1–20, Ác mộng 21–40, Địa ngục 41–60 (`difficulties[].armorLevelOffset`).
+- Ví dụ 300 giáp ở Địa ngục 4-5 giảm 300 / (300 + 50 + 600) = 32% sát thương, thay vì 75% như trước.
+
+Mô phỏng 60 màn:
+
+| Lớp | Số lượt | Chết | Trước khi tăng sức mạnh |
+|---|---|---|---|
+| Pháp sư Lửa | 73 | 13 | 120 lượt, kẹt ở Địa ngục 4-4 (62 lần chết) |
+| Chiến Binh Vũ Khí | 60 | 0 | Ở Địa ngục 4-5 nhận 8.061 sát thương (4,5 lần máu), máu thấp nhất 62% nhờ hút máu |
+| Triệu hồi sư Bầy Sói | 69 | 9 | 84 lượt (24 lần chết) |
+
+## Chỉnh sửa theo góp ý (bản 1.20)
+
+1. **Bảng nhân vật tách thành 2 thẻ:**
+   - **Thuộc tính** (phím Tab / C): bên trái cộng điểm, bên phải bảng chỉ số.
+   - **Kỹ năng** (phím K).
+   - Mỗi thẻ có huy hiệu số điểm còn dư riêng.
+2. **Tầm đánh Pháp sư và Triệu hồi sư còn 2/3:**
+   - Áp dụng cho tầm bắn, tầm tìm mục tiêu và độ dài tia của mọi kỹ năng nhánh Lửa / Băng / Sét / Bầy Sói / Thú Dữ / Bầy Đàn.
+   - Ví dụ Cầu Lửa 650 → 433, Sét Lan 450 → 300, Đại Bàng 550 → 367.
+   - Tầm bộc phát của tuyệt kỹ Lửa / Sét / Phượng Hoàng cũng giảm.
+   - Thú triệu hồi chỉ lao vào quái trong 253 px quanh người chơi (trước là 380).
+3. **Nút "Tách mảnh"** cạnh nút "Sắp xếp" ở kho đồ:
+   - Đang chọn một món thì tách món đó thành mảnh.
+   - Chưa chọn món nào thì mở thanh tách mảnh hàng loạt.
+   - Khung chi tiết món đồ cũng có nút "Tách mảnh (+N mảnh)".
+4. **Tuyệt kỹ Triệu hồi sư** (Sói Tổ, Gấu Thần, Phượng Hoàng):
+   - Thú tồn tại đến khi hết máu; chết thì 15 giây sau tự gọi lại (`persistent`, `respawn`).
+   - Phượng Hoàng giờ là thú có máu (×15 quạ). Quái đánh được Phượng Hoàng.
+   - Khi Phượng Hoàng chết, mọi thú khác được hồi sinh và hồi đầy máu.
+5. **Nút "Tẩy điểm" nằm cùng dòng số điểm dư:**
+   - Ở thẻ Thuộc tính: tẩy điểm thuộc tính, giữ kỹ năng.
+   - Ở thẻ Kỹ năng: tẩy điểm kỹ năng, giữ thuộc tính.
+   - Mỗi loại giá bằng ½ tẩy điểm toàn bộ. Chỉ dùng được ở làng.
+6. **Boss và trùm nhỏ: sát thương ×2, ra chiêu nhiều hơn.**
+
+   | | Trước | Sau |
+   |---|---|---|
+   | Chúa Đầm Lầy: chạm / Vồ / Phun độc mỗi viên / Sóng bùn | 15 / 35 / 12 / 25 | 30 / 70 / 24 / 50 |
+   | Chúa Đầm Lầy: vũng độc | 5 vũng × 7/giây | 6 vũng × 14/giây |
+   | Chúa Đầm Lầy: số loạt Phun độc | 3 | 4 |
+   | Chúa Đầm Lầy: thời gian giữa 2 chiêu | 2,6 giây | 1,9 giây |
+   | Chúa Đầm Lầy: Bão đầm lầy | 3 vũng mỗi 4 giây | 4 vũng mỗi 3 giây |
+   | Kẻ Đào Mộ: chạm / Vung xẻng / Bia mộ / Độn thổ | 20 / 25 / 18 / 30 | 40 / 50 / 36 / 60 |
+   | Kẻ Đào Mộ: số bia mộ | 3 | 4 |
+   | Kẻ Đào Mộ: thời gian giữa 2 chiêu | 4 giây | 3 giây |
+
+Mô phỏng 60 màn sau thay đổi:
+
+| Lớp | Số lượt | Chết | Ghi chú |
+|---|---|---|---|
+| Pháp sư Lửa | 120 (hết lượt) | 62 | Kẹt ở Địa ngục 4-4 (18/20 màn). Chết chủ yếu vì boss: Phun độc 30, Sóng bùn 15, vũng độc 9 |
+| Chiến Binh Vũ Khí | 60 | 0 | |
+| Triệu hồi sư Bầy Sói | 84 | 24 | Qua đủ 60 màn |
+
 ## Tuyệt kỹ cấp 30 (bản 1.19)
 
 **Luật học:**

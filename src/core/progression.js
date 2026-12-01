@@ -172,7 +172,10 @@ export function computeStats(ch, data) {
   const skillBonus = { all: g.allSkills || 0 };
   for (const t of data.trees) skillBonus[t.id] = g[`${t.id}Skills`] || 0;
   const pb = passiveBonuses(ch, data, skillBonus);
-  const resAll = pct('resAll') + pb.resAll;
+  const start0 = getClass(ch, data).startAttributes || p.startAttributes || {};
+  // Kháng mọi loại của lớp (Pháp sư 15%) + theo Năng lượng cộng thêm (Pháp sư +1% mỗi 10 điểm).
+  const classRes = (p.classResist || 0) + Math.max(0, at.ene - (start0.ene ?? 0)) * (p.resistPerEne || 0);
+  const resAll = pct('resAll') + pb.resAll + classRes;
   const start = getClass(ch, data).startAttributes || p.startAttributes || {};
   const extraEne = Math.max(0, at.ene - (start.ene ?? 0));
   const st = {
@@ -399,6 +402,21 @@ export function respec(ch, data) {
   ch.slots = new Array(p.maxSlots).fill(null);
   applyStartSkills(ch, data); // kỹ năng khởi đầu là miễn phí, không tính vào điểm
   ch.skillPoints = (p.startSkillPoints || 0) + (ch.level - 1) * p.skillPointsPerLevel;
+  return 'ok';
+}
+
+// Tẩy điểm thuộc tính: chỉ trả lại điểm thuộc tính, giữ kỹ năng. Giá bằng ½ tẩy điểm toàn bộ.
+export function respecAttrsCost(ch, data) {
+  return Math.round(respecCost(ch, data) * (data.items.respecAttrsMult ?? 0.5));
+}
+
+export function respecAttrs(ch, data) {
+  const cost = respecAttrsCost(ch, data);
+  if (ch.gold < cost) return `Cần ${cost} vàng`;
+  const p = data.config.player;
+  ch.gold -= cost;
+  ch.attrs = { ...(getClass(ch, data).startAttributes || p.startAttributes) };
+  ch.attrPoints = (p.startAttrPoints || 0) + (ch.level - 1) * p.attrPointsPerLevel;
   return 'ok';
 }
 
