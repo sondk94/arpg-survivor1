@@ -54,6 +54,8 @@ data/                 ← TOÀN BỘ số liệu, sửa không cần đụng cod
   maps/campaign.json  danh sách 20 màn, chương, độ khó tăng dần, vật cản ngẫu nhiên
 src/core/             lõi, không dùng DOM (chạy được trong Node)
   game.js             một lượt chơi: sinh quái, AI, kỹ năng, sát thương, đóng băng, rơi đồ, boss
+  chapters.js         boss riêng của chương 2–4 (chạy theo bộ chiêu trong monsters.json)
+  mutators.js         biến thể ngẫu nhiên của lượt chơi (bốc và gộp hiệu ứng)
   progression.js      nhân vật: cấp, điểm, kỹ năng, chỉ số từ đồ, tẩy điểm, hoàn tác
   items.js            sinh đồ ngẫu nhiên, yêu cầu để mặc, kho đồ / trang bị / rương
   save.js             lưu trên trình duyệt, mã sao lưu (xuất/nhập)
@@ -108,6 +110,58 @@ Chỉ số cấp 1 so với pháp sư:
 | 4 | 211 / 239 (−12%) | 75 / 50 (+50%) | 20 / 27 giây |
 | 10 | 438 / 378 (+16%) | 171 / 121 (+41%) | 5,8 / 7,7 giây |
 | 14 | 423 / 432 (−2%) | 239 / 177 (+36%) | 4,3 / 5,2 giây |
+
+## Vực Thẳm, Vô Tận, biến thể và boss riêng từng chương (bản 1.23)
+
+**1. Độ khó thứ 4: Vực Thẳm** (`config.json` → `difficulties`, mở sau khi qua hết 20 màn Địa ngục)
+
+| | Địa ngục | Vực Thẳm |
+|---|---|---|
+| Máu quái | ×22 | ×40 |
+| Sát thương quái | ×9,5 | ×11 |
+| Máu boss thêm / sát thương boss | ×2,5 / ×7,5 | ×2 / ×9 (máu boss thực tế ×80 so với ×55) |
+| Kháng nguyên tố của quái / trừ kháng người chơi | 35% / 50% | 45% / 60% |
+| Kinh nghiệm, bậc đồ cao | ×3,5 / ×2 | ×5,5 / ×3 |
+| SSR từ rương boss | 3% | 6% |
+
+**2. Vô Tận** (`config.json` → `endless`, mở sau khi qua hết Vực Thẳm)
+
+- Mỗi **tầng** là một màn (xoay vòng 20 màn nên gặp đủ boss các chương). Màn luôn dùng độ khó của màn cuối Vực Thẳm, rồi mỗi tầng tăng máu ×1,07, sát thương ×1,04, kháng quái +1% (tối đa 65%), kinh nghiệm ×1,04.
+- Hạ boss thì qua tầng, lưu **tầng cao nhất** và thời gian cho từng nhân vật (`ch.endless`). Chết thì chơi lại đúng tầng đó. Không đụng tới tiến độ chiến dịch và số lần chết của màn.
+- **Biến thể tăng dần**: tầng 1–2 chưa có, từ tầng 3 có 1, cứ 4 tầng thêm 1, tối đa 4.
+- SSR từ rương boss 8%. Ở làng có khu **∞ Vô Tận** với nút − / + chọn tầng đã qua và nút Vào tầng.
+
+**3. Biến thể ngẫu nhiên** (`config.json` → `mutators`)
+
+- Công tắc **🎲 Biến thể ngẫu nhiên** ở làng (lưu theo nhân vật): mỗi lượt chơi thường bốc 1 biến thể (50%), 2 (35%) hoặc 3 (15%). Đổi lại cộng thưởng **kinh nghiệm và tỉ lệ rơi đồ** của biến thể, cộng dồn tối đa +100%.
+- 11 biến thể: Quái Thần Tốc, Da Đá, Cuồng Nộ, Thuỷ Triều Quái, Tinh Anh Tràn Lan, Giáp Nguyên Tố, Cạn Nguồn Sống, Mana Cạn Kiệt, Mong Manh, Quái Nổ Tung, Quái Hồi Phục. Chỉ ảnh hưởng quái thường (boss và trùm nhỏ giữ nguyên), trừ Mong Manh và Mana Cạn Kiệt áp lên người chơi.
+- Biến thể đang bật hiện ở góc phải trên màn hình. Bốc bằng RNG riêng của hạt giống nên **tắt biến thể thì diễn biến trận không đổi**.
+
+**4. Quái và boss riêng của chương 2–4** (số liệu trong `monsters.json` và `campaign.json` → `chapters[]`)
+
+| Chương | Quái mới | Boss |
+|---|---|---|
+| 2 | Oan Hồn (bay, bắn 3 cầu lạnh), Xương Chiến Binh (báo trước rồi lao tới) | **Vua Xương Bất Tử**: Bão Xương, Bia Mộ Đổ, Xung Phong, Gọi Hộ Vệ, Đập Nền |
+| 3 | Sói Than Hồng (lao nhanh), Tiểu Quỷ Tro (bắn 2 cầu lửa) | **Cổ Thụ Tro Tàn**: Rễ Trồi, Hạt Tro, Mưa Lửa (để lại vết cháy), Húc Đổ, Giậm Rễ |
+| 4 | Cóc Đầm Lầy (lao tới), Phù Thuỷ Đầm Lầy (bắn độc, thả vũng độc) | **Thuỷ Quái Vực Sâu**: Xúc Tu, Phun Độc, Thuỷ Triều, Lao Triều, Gọi Bầy Đầm |
+
+- Chương 1 giữ nguyên Chúa Đầm Lầy. Quái mới được chia từ trọng số quái cũ (`spawnSplit`), boss đổi qua `eventSwap`, chữ sự kiện qua `eventText`, thông báo qua `extraEvents`.
+- Mỗi boss là một **bộ chiêu** (`kit`): `order` (thứ tự), `moves` (chiêu: `ring`, `fan`, `rain`, `line`, `slam`, `wave`, `charge`, `summon`) và `phases` (ở 50% và 25% máu: tăng tốc, chỉnh chiêu, thêm chiêu phụ chạy định kỳ). Thêm boss mới chỉ cần thêm số liệu và một hàm vẽ trong `sprites.js` (`KIT_BOSS_PAINTERS`).
+- Quái mới có AI `charger` (đi tới, báo trước bằng vạch đỏ, lao một đoạn) và `ranged` mở rộng (`shotCount`, `shotSpread`, `shotColor`, `pool`).
+
+**Cân bằng.** Bản đầu làm bot kẹt ở Địa ngục 4-4 vì Cóc Đầm Lầy gây sát thương độc (không bị giáp giảm, lại bị trừ kháng). Nay cú húc của cóc là vật lý, và sát thương của Oan Hồn, Tiểu Quỷ Tro, Phù Thuỷ, các chiêu Mưa Lửa, Thuỷ Triều đã giảm. Bot Bầy Sói đã luyện (cấp 99, đủ đồ) đo ở Vực Thẳm: 1-5 thắng 12/12, 2-5 thắng 12/12, 3-5 thắng 14/16, 4-5 thắng 2/16 (màn cuối khó nhất); ở Vô Tận qua được tầng 5 và kẹt ở tầng 6. Địa ngục 4-5 thắng khoảng 5/10.
+
+Công cụ mới: `node tools/sim.mjs --campaign --until abyss|endless --state file.json --timeout 250` chạy tiếp chiến dịch qua nhiều lần (lưu nhân vật), `--mutators` bật biến thể.
+
+## Sói Linh Hồn gọi ngay và tồn tại đến khi chết (bản 1.22)
+
+Hiệu ứng 5 món của bộ SSR Vua Muôn Thú (Thú Linh Hồn):
+
+- **Gọi ngay** khi vào trận (trước đây phải đợi 25 giây và có quái trong 500 px).
+- **Tồn tại đến khi hết máu**, không còn tự biến mất sau 12 giây. Chỉ có một Sói Linh Hồn một lúc.
+- **Chết thì 15 giây sau gọi lại** (`items.json` → bộ `ssr_summoner` → `special["5"]`: `persistent`, `respawn`).
+- Đặt `"persistent": false` để quay về kiểu cũ: mỗi `interval` giây gọi một con sống `duration` giây.
+- Sói Linh Hồn vẫn nằm ngoài giới hạn số thú. Mã: `updateSpecials` trong `game.js`, `spawnSpiritWolf` trong `minions.js`.
 
 ## Thú triệu hồi không giới hạn, 2 Sói Đầu Đàn (bản 1.21)
 
@@ -383,7 +437,7 @@ Mã nguồn: `src/ui/look.js` (chọn kiểu), `drawWeapon` / `drawSSRAura` tron
 |---|---|---|---|---|---|
 | Thiên Mệnh Nguyên Tố | Pháp sư | +25% sát thương phép | +1 mọi kỹ năng, +15% kháng | **Cộng hưởng Nguyên tố:** mỗi nguyên tố đã đánh trúng trong 4 giây +12% sát thương (tối đa +36%) | **Thiên Tai:** mỗi 10 giây thiên thạch lửa-băng-sét rơi vào cụm quái, 300% sát thương kỹ năng mạnh nhất |
 | Chiến Thần Bất Diệt | Chiến Binh | +30% sát thương vật lý | +1 mọi kỹ năng, +20% tổng giáp | **Bất Diệt:** máu về 0 thì hồi 50% máu, bất tử 2 giây (hồi chiêu 90 giây) | **Thần Kiếm:** đòn chí mạng tạo sóng chém bán kính 120 px, 150% sát thương đòn đó |
-| Vua Muôn Thú | Triệu hồi sư | +30% sát thương thú | +1 mọi kỹ năng, +1 con mỗi loại thú | **Huyết Mạch Bầy Đàn:** thú hút 5% sát thương thành máu; thú chết thì thú khác +20% sát thương 8 giây | **Thú Linh Hồn:** mỗi 25 giây gọi Sói Linh Hồn khổng lồ 12 giây (khiêu khích, cắn lan rộng, 300% sói đầu đàn) |
+| Vua Muôn Thú | Triệu hồi sư | +30% sát thương thú | +1 mọi kỹ năng, +1 con mỗi loại thú | **Huyết Mạch Bầy Đàn:** thú hút 5% sát thương thành máu; thú chết thì thú khác +20% sát thương 8 giây | **Thú Linh Hồn:** gọi ngay Sói Linh Hồn khổng lồ, tồn tại đến khi chết, chết thì 15 giây sau gọi lại (khiêu khích, cắn lan rộng, 300% sói đầu đàn) |
 
 Món: Pháp sư (mũ, áo, gậy, nhẫn, dây chuyền); Chiến Binh (mũ, giáp, đại kiếm, găng, đai); Triệu hồi sư (mũ, áo, vật tổ, bùa tay phụ, ủng). Chỉ số mới: `hpRegenPct`, `armorPct`, `summonCritPct`, `summonExtra`.
 
@@ -608,7 +662,7 @@ Hình vẽ: Triệu hồi sư mặc áo choàng lông, mũ da sói có gạc hư
 
 ## Độ khó Ác mộng / Địa ngục và bảng kỷ lục
 
-- **3 mức độ khó**, mỗi mức có đủ 20 màn và tiến độ riêng. Qua hết 20 màn Bình thường thì mở Ác mộng; qua hết Ác mộng thì mở Địa ngục.
+- **4 mức độ khó**, mỗi mức có đủ 20 màn và tiến độ riêng. Qua hết 20 màn Bình thường thì mở Ác mộng; qua hết Ác mộng thì mở Địa ngục; qua hết Địa ngục thì mở Vực Thẳm; qua hết Vực Thẳm thì mở chế độ Vô Tận.
 
   | | Bình thường | Ác mộng | Địa ngục |
   |---|---|---|---|

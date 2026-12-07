@@ -1,5 +1,5 @@
 {
-  "version": "1.21",
+  "version": "1.23",
   "testMode": true,
   "run": {
     "duration": 300,
@@ -181,6 +181,24 @@
       "bossDmgMult": 7.5,
       "armorLevelOffset": 40,
       "minionMult": 3
+    },
+    {
+      "id": "abyss",
+      "name": "Vực Thẳm",
+      "hpMult": 40,
+      "dmgMult": 11,
+      "xpMult": 5.5,
+      "ilvlBonus": 40,
+      "monsterResist": 0.45,
+      "playerResistPenalty": 0.6,
+      "rareMult": 3,
+      "uniqueMult": 3,
+      "color": "#8a6cff",
+      "unlockAfter": "hell",
+      "bossHpMult": 2,
+      "bossDmgMult": 9,
+      "armorLevelOffset": 60,
+      "minionMult": 4
     }
   ],
   "summons": {
@@ -192,5 +210,111 @@
   "skillLevels": {
     "capAboveMax": 15,
     "overMaxDmgPct": 0.03
+  },
+  "endless": {
+    "name": "Vô Tận",
+    "color": "#ff5ab4",
+    "base": "abyss",
+    "hpGrowth": 1.07,
+    "dmgGrowth": 1.04,
+    "xpGrowth": 1.04,
+    "rareGrowth": 1.03,
+    "resistPerTier": 0.01,
+    "resistCap": 0.65,
+    "maxMutators": 4,
+    "mutatorEveryTiers": 4,
+    "mutatorFromTier": 3
+  },
+  "mutators": {
+    "countWeights": [
+      0.5,
+      0.35,
+      0.15
+    ],
+    "rewardCap": 1.0,
+    "list": [
+      {
+        "id": "swift",
+        "name": "Quái Thần Tốc",
+        "desc": "Quái thường chạy nhanh hơn 30%",
+        "speedMult": 1.3,
+        "reward": 0.2
+      },
+      {
+        "id": "tough",
+        "name": "Da Đá",
+        "desc": "Quái thường nhiều máu hơn 50%",
+        "hpMult": 1.5,
+        "reward": 0.25
+      },
+      {
+        "id": "fury",
+        "name": "Cuồng Nộ",
+        "desc": "Quái thường gây thêm 40% sát thương",
+        "dmgMult": 1.4,
+        "reward": 0.25
+      },
+      {
+        "id": "horde",
+        "name": "Thuỷ Triều Quái",
+        "desc": "Số quái cùng lúc và tốc độ sinh quái ×1,4",
+        "hordeMult": 1.4,
+        "reward": 0.3
+      },
+      {
+        "id": "elite_tide",
+        "name": "Tinh Anh Tràn Lan",
+        "desc": "4% quái thường sinh ra là tinh anh",
+        "eliteChance": 0.04,
+        "reward": 0.35
+      },
+      {
+        "id": "resistant",
+        "name": "Giáp Nguyên Tố",
+        "desc": "Quái kháng thêm 25% mọi nguyên tố",
+        "resist": 0.25,
+        "reward": 0.25
+      },
+      {
+        "id": "drought",
+        "name": "Cạn Nguồn Sống",
+        "desc": "Không rơi bình máu và mana",
+        "noPotions": true,
+        "reward": 0.3
+      },
+      {
+        "id": "mana_drought",
+        "name": "Mana Cạn Kiệt",
+        "desc": "Hồi mana giảm một nửa",
+        "manaRegenMult": 0.5,
+        "reward": 0.15
+      },
+      {
+        "id": "glass",
+        "name": "Mong Manh",
+        "desc": "Bạn nhận thêm 25% sát thương",
+        "damageTakenMult": 1.25,
+        "reward": 0.3
+      },
+      {
+        "id": "volatile",
+        "name": "Quái Nổ Tung",
+        "desc": "15% quái thường chết thì nổ sau 0,8 giây",
+        "volatileChance": 0.15,
+        "volatile": {
+          "radius": 80,
+          "delay": 0.8,
+          "damage": 14
+        },
+        "reward": 0.25
+      },
+      {
+        "id": "regen",
+        "name": "Quái Hồi Phục",
+        "desc": "Quái thường hồi 3% máu mỗi giây",
+        "regenPct": 0.03,
+        "reward": 0.2
+      }
+    ]
   }
 }

@@ -490,3 +490,11 @@ button.go small { font-size: 11px; font-weight: 400; color: #e8d3a0; }
 @media (max-width: 760px) { .attr-tab #attr-col { grid-template-columns: 1fr; } .attr-tab .dgroups { grid-column: 1; grid-row: auto; } }
 .pts-row { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .pts .respec { margin-left: 6px; }
+
+/* Biến thể ngẫu nhiên + Vô Tận */
+.mut-toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #d8d2c0; cursor: pointer; }
+.mut-toggle small { color: #9a937f; }
+.endless { width: min(560px, 100%); border: 1px solid var(--ec, #ff5ab4); border-radius: 8px; padding: 8px 12px; background: rgba(255, 90, 180, 0.07); text-align: center; font-size: 13px; }
+.endless small { color: #9a937f; display: block; margin: 2px 0 6px; }
+.endless.locked { border-color: #555; background: transparent; color: #8a8576; }
+.endless .e-row { display: flex; align-items: center; justify-content: center; gap: 10px; }

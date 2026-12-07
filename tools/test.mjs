@@ -1075,27 +1075,36 @@ t('SSR Pháp sư: Cộng hưởng Nguyên tố +12% mỗi nguyên tố trong 4 g
   assert.ok(e.hp < hp0);
 });
 
-t('SSR Triệu hồi sư: +1 con mỗi loại, Huyết Mạch Bầy Đàn, Sói Linh Hồn 12 giây', () => {
+t('SSR Triệu hồi sư: +1 con mỗi loại, Huyết Mạch Bầy Đàn, Sói Linh Hồn gọi ngay, tồn tại đến khi chết, 15 giây sau gọi lại', () => {
   const c = wearSSR('summoner', 'ssr_summoner', 5);
   c.skills.summon_wolf = 1; c.slots = ['summon_wolf', null, null, null];
   const g = new Game(data, c, { seed: 8, headless: true });
   g.events = []; g.updateSpawner = () => {}; g.god = true;
   g.update(1 / 60);
   assert.equal(g.minions.filter((m) => m.kind === 'wolf').length, 2); // 1 + 1 từ bộ
-  const e = g.spawnEnemy('zombie', g.player.x + 120, g.player.y); e.hp = e.maxHp = 1e7; e.speed = 0; e.contact = 0;
-  for (let i = 0; i < 60 * 26; i++) g.update(1 / 60);
+  // Gọi ngay từ khung hình đầu tiên, không cần quái và không đợi 25 giây
   const spirit = g.minions.find((m) => m.kind === 'spirit');
-  assert.ok(spirit, 'có Sói Linh Hồn');
+  assert.ok(spirit, 'có Sói Linh Hồn ngay khi vào trận');
   assert.equal(spirit.dmgScale, 3);
-  for (let i = 0; i < 60 * 13; i++) g.update(1 / 60);
-  assert.ok(!g.minions.some((m) => m === spirit));
+  assert.equal(spirit.ttl, undefined, 'không có thời gian sống giới hạn');
+  // Sống qua mốc 12 giây và 25 giây cũ, không bị gọi thêm con thứ hai
+  for (let i = 0; i < 60 * 60; i++) g.update(1 / 60);
+  assert.ok(g.minions.includes(spirit) && !spirit.dead, 'vẫn còn sau 60 giây');
+  assert.equal(g.minions.filter((m) => m.kind === 'spirit' && !m.dead).length, 1);
+  // Chết thì 15 giây sau gọi lại
+  g.hurtMinion(spirit, 1e12, 'physical', null);
+  assert.ok(spirit.dead);
+  for (let i = 0; i < 60 * 14; i++) g.update(1 / 60);
+  assert.ok(!g.minions.some((m) => m.kind === 'spirit' && !m.dead), 'chưa gọi lại trước 15 giây');
+  for (let i = 0; i < 60 * 2; i++) g.update(1 / 60);
+  assert.equal(g.minions.filter((m) => m.kind === 'spirit' && !m.dead).length, 1, 'gọi lại sau 15 giây');
   // thú chết → các thú khác nổi giận 8 giây
   g.hurtMinion(g.minions[0], 1e9, 'physical', null);
   assert.ok(g.packRageT > 7);
 });
 
 t('SSR rơi từ rương boss: Địa ngục 3%, Ác mộng 1%, Bình thường 0%, cần cấp 60; quái thường rơi đồ ×1,4', () => {
-  assert.deepEqual(data.items.drops.ssr.chance, { normal: 0, nightmare: 0.01, hell: 0.03 });
+  assert.deepEqual(data.items.drops.ssr.chance, { normal: 0, nightmare: 0.01, hell: 0.03, abyss: 0.06, endless: 0.08 });
   const n = data.items.drops.normal;
   assert.deepEqual([n.itemChance, n.goldChance, n.runeChance], [0.0056, 0.028, 0.0035]);
   const count = (diff, level) => {
@@ -1672,10 +1681,317 @@ t('Thú triệu hồi không giới hạn tổng; Sói Đầu Đàn gọi 2 con'
   assert.equal(g.minions.length, 14);
 });
 
+// ---------- Bản 1.23: Vực Thẳm, Vô Tận, biến thể, quái và boss riêng của chương ----------
+function arena(opts = {}) {
+  const c = P.createCharacter(data, opts.classId || 'mage');
+  const g = new Game(data, c, { seed: opts.seed ?? 11, headless: true, ...opts });
+  g.events = []; g.updateSpawner = () => {};
+  g.player.hp = g.stats.maxHp = 1e12;
+  return g;
+}
+const run = (g, sec) => { for (let i = 0; i < Math.round(sec * 60); i++) g.update(1 / 60); };
+
+t('Vực Thẳm: độ khó thứ 4, mở khi qua hết Địa ngục, mạnh hơn Địa ngục', () => {
+  assert.deepEqual(data.difficulties.map((d) => d.id), ['normal', 'nightmare', 'hell', 'abyss']);
+  const D = data.difficultiesById;
+  assert.equal(D.abyss.unlockAfter, 'hell');
+  for (const k of ['hpMult', 'dmgMult', 'xpMult', 'monsterResist', 'playerResistPenalty', 'rareMult', 'bossDmgMult', 'armorLevelOffset']) assert.ok(D.abyss[k] > D.hell[k], k);
+  assert.ok(D.abyss.hpMult * D.abyss.bossHpMult > D.hell.hpMult * D.hell.bossHpMult, 'máu boss thực tế');
+  const ch = P.createCharacter(data);
+  ch.diffProgress = { nightmare: 20, hell: 19 };
+  assert.ok(!P.unlockedDifficulties(ch, data).includes('abyss'));
+  ch.diffProgress.hell = 20;
+  assert.ok(P.unlockedDifficulties(ch, data).includes('abyss'));
+  const n = S.normalizeCharacter({ diffProgress: { abyss: 99 } }, data);
+  assert.equal(n.diffProgress.abyss, data.mapOrder.length);
+  const g = arena({ difficulty: 'abyss' });
+  assert.equal(g.armorLevel, 1 + D.abyss.armorLevelOffset);
+});
+
+t('Chương 2–4: boss, quái và chữ sự kiện riêng; chương 1 giữ nguyên', () => {
+  const ev = (id, type) => data.maps[id].events.find((e) => e.type === type);
+  assert.equal(ev('1-5', 'boss').monster, 'swamp_lord');
+  assert.equal(ev('2-5', 'boss').monster, 'bone_king');
+  assert.equal(ev('3-5', 'boss').monster, 'ash_colossus');
+  assert.equal(ev('4-5', 'boss').monster, 'abyss_maw');
+  assert.ok(ev('2-5', 'retreat').text.includes('Vua Xương'));
+  assert.ok(ev('3-1', 'enrage').text.includes('Cổ Thụ'));
+  assert.ok(ev('1-1', 'retreat').text.includes('Chúa Đầm Lầy'));
+  const kinds = (id) => new Set(data.maps[id].phases.flatMap((p) => Object.keys(p.weights)));
+  assert.ok(kinds('2-1').has('bone_brute') && kinds('2-1').has('wraith') && !kinds('2-1').has('ember_wolf'));
+  assert.ok(kinds('3-1').has('ember_wolf') && kinds('3-1').has('ash_imp'));
+  assert.ok(kinds('4-1').has('swamp_toad') && kinds('4-1').has('mire_witch'));
+  assert.ok(!kinds('1-1').has('bone_brute') && !kinds('1-1').has('wraith'));
+  // Chia trọng số không làm mất tổng
+  const sum = (p) => Object.values(p.weights).reduce((a, b) => a + b, 0);
+  data.maps['1-1'].phases.forEach((p, i) => assert.ok(Math.abs(sum(p) - sum(data.maps['2-1'].phases[i])) < 1e-9));
+  assert.ok(data.maps['2-1'].events.some((e) => e.type === 'banner' && e.text === 'Xương Chiến Binh xuất hiện'));
+  for (const id of data.mapOrder) for (const e of data.maps[id].events) if (e.monster) assert.ok(data.monsters[e.monster], `${id}: ${e.monster}`);
+});
+
+t('Quái lao tới (charger): báo trước rồi lao thẳng, đang lao thì chạm mạnh hơn', () => {
+  const g = arena();
+  const e = g.spawnEnemy('bone_brute', g.player.x + 250, g.player.y);
+  const c = e.def.charge;
+  let sawTele = false, sawDash = false, maxSpeed = 0;
+  for (let i = 0; i < 60 * 8 && !sawDash; i++) {
+    g.update(1 / 60);
+    if (e.ch?.state === 'tele') sawTele = true;
+    if (e.ch?.state === 'dash') sawDash = true;
+  }
+  g.player.x = -1e9; // người chơi không bị chạm trong lúc đo
+  const x0 = e.x, y0 = e.y;
+  g.update(1 / 60);
+  maxSpeed = Math.hypot(e.x - x0, e.y - y0) * 60;
+  assert.ok(sawTele && sawDash);
+  assert.ok(maxSpeed > e.def.speed * 4, `tốc độ lao ${maxSpeed}`);
+  assert.equal(c.damageMult, 1.6);
+  g.hurtPlayer = (amt) => { g.lastHit = amt; return true; };
+  e.ch = { state: 'dash', t: 1, cd: 9, ax: 1, ay: 0 };
+  e.x = g.player.x; e.y = g.player.y;
+  g.update(1 / 60);
+  assert.ok(Math.abs(g.lastHit - e.contact * c.damageMult) < 1e-6);
+});
+
+t('Kẻ ném nhiều đạn: Oan Hồn bắn 3 viên màu xanh; Phù Thuỷ thả vũng độc', () => {
+  const g = arena();
+  const w = g.spawnEnemy('wraith', g.player.x + 280, g.player.y);
+  w.atkT = 0;
+  g.update(1 / 60);
+  const orbs = g.shots.filter((s) => s.src === w);
+  assert.equal(orbs.length, 3);
+  assert.ok(orbs.every((s) => s.look === 'orb' && s.color === '#8fd4ff' && s.type === 'cold'));
+  const m = g.spawnEnemy('mire_witch', g.player.x + 300, g.player.y);
+  m.atkT = 0;
+  g.update(1 / 60);
+  assert.ok(g.pending.some((pd) => pd.kind === 'pool' && Math.abs(pd.x - g.player.x) < 1));
+  assert.ok(g.shots.some((s) => s.src === m && s.type === 'poison'));
+  const imp = g.spawnEnemy('ash_imp', g.player.x + 230, g.player.y);
+  imp.atkT = 0;
+  g.update(1 / 60);
+  assert.equal(g.shots.filter((s) => s.src === imp).length, 2);
+});
+
+for (const [bossId, mapId, moves] of [['bone_king', '2-5', ['Bão Xương', 'Bia Mộ Đổ', 'Xung Phong', 'Gọi Hộ Vệ', 'Đập Nền']], ['ash_colossus', '3-5', ['Rễ Trồi', 'Hạt Tro', 'Mưa Lửa', 'Húc Đổ', 'Giậm Rễ']], ['abyss_maw', '4-5', ['Xúc Tu', 'Phun Độc', 'Thuỷ Triều', 'Lao Triều', 'Gọi Bầy Đầm']]]) {
+  t(`Boss ${bossId}: đủ ${moves.length} chiêu, giai đoạn theo máu, dọn đòn khi chết`, () => {
+    const g = arena({ mapId });
+    g.spawnBoss(bossId);
+    const e = g.boss;
+    assert.equal(e.type, bossId);
+    const used = new Set(), kinds = new Set();
+    for (let i = 0; i < 60 * 70; i++) {
+      g.update(1 / 60);
+      for (const pd of g.pending) { kinds.add(pd.kind); if (pd.name) used.add(pd.name.replace(/^.*\(|\)$/g, '')); }
+      if (e.b.state === 'dash') used.add(e.b.mv.name);
+      if (e.b.state === 'ctele') used.add(e.b.mv.name);
+    }
+    for (const m of moves) {
+      // Gọi quái chỉ xảy ra khi còn chỗ; kiểm bằng số quái thực tế
+      if (m.startsWith('Gọi')) continue;
+      assert.ok(used.has(m), `thiếu chiêu ${m}; đã dùng: ${[...used].join(', ')}`);
+    }
+    if (moves.some((m) => m.startsWith('Gọi'))) assert.ok(g.enemies.some((x) => !x.big), 'chiêu gọi quái ra quái');
+    assert.ok(g.shots.length >= 0 && e.b.i >= 5);
+    // Giai đoạn
+    const k = data.monsters[bossId].kit;
+    const sp0 = e.speed;
+    e.hp = e.maxHp * (k.phases[0].hpPct - 0.01);
+    g.update(1 / 60);
+    assert.equal(e.b.phase, 1);
+    assert.ok(Math.abs(e.speed - sp0 * (k.phases[0].speedMult || 1)) < 1e-9);
+    e.hp = e.maxHp * (k.phases[1].hpPct - 0.01);
+    g.update(1 / 60);
+    assert.equal(e.b.phase, 2);
+    run(g, (k.phases.find((p) => p.periodic).periodic.interval) + 0.5);
+    // Dọn đòn khi hạ boss
+    g.pending.push({ kind: 'blast', t: 5, dur: 5, x: 0, y: 0, r: 10, dmg: 1, element: 'fire', color: '#fff', name: 'x', hostile: true });
+    g.zones.push({ kind: 'hazard', x: 0, y: 0, r: 10, t: 0, dur: 9, tickT: 1, tick: 1, dps: 1, element: 'fire', color: '#fff', name: 'x', hostile: true });
+    g.damageEnemy(e, 1e15, 'physical', { noCrit: true });
+    assert.ok(g.victory, 'hạ boss vào trạng thái rương');
+    assert.ok(!g.pending.some((pd) => pd.hostile) && !g.zones.some((z) => z.hostile));
+  });
+}
+
+t('Đòn của boss chương: vùng nổ gây sát thương nguyên tố, vùng hazard gây dot, vòng đạn quanh boss', () => {
+  const g = arena({ mapId: '3-5' });
+  g.spawnBoss('ash_colossus');
+  const e = g.boss, p = g.player;
+  const hits = [];
+  g.hurtPlayer = (amt, type, src, o) => { hits.push({ amt, type, src, o }); return true; };
+  const K = data.monsters.ash_colossus.kit.moves;
+  g.kitFire(e, g.kitMove(e, 'fireRain'));
+  assert.equal(g.pending.filter((pd) => pd.kind === 'blast').length, K.fireRain.count);
+  assert.ok(Math.abs(g.pending[0].x - p.x) < 1e-9, 'viên đầu rơi đúng chỗ người chơi');
+  run(g, 1.5);
+  assert.ok(hits.some((h) => h.type === 'fire' && h.o.boss && h.src.includes('Mưa Lửa')));
+  assert.ok(g.zones.some((z) => z.kind === 'hazard' && z.hostile), 'để lại vết cháy');
+  hits.length = 0;
+  g.zones.forEach((z) => { if (z.kind === 'hazard') { z.x = p.x; z.y = p.y; } });
+  run(g, 1.2);
+  assert.ok(hits.some((h) => h.o.dot && h.type === 'fire'));
+  g.shots = []; g.pending = [];
+  g.kitFire(e, g.kitMove(e, 'embers'));
+  run(g, 2);
+  assert.ok(g.shots.length >= K.embers.count && g.shots.every((s) => s.look === 'orb' && s.type === 'fire'));
+});
+
+t('Biến thể: hiệu ứng lên quái thường, không đụng boss; thưởng cộng dồn có trần', () => {
+  const base = arena({ mapId: '1-1' });
+  const z0 = base.spawnEnemy('zombie', 100, 100);
+  const g = arena({ mapId: '1-1', mutators: ['swift', 'tough', 'fury'] });
+  assert.equal(g.mutators.length, 3);
+  const z = g.spawnEnemy('zombie', 100, 100);
+  assert.ok(Math.abs(z.speed / z0.speed - 1.3) < 1e-9 && Math.abs(z.maxHp / z0.maxHp - 1.5) < 1e-9 && Math.abs(z.dmg / z0.dmg - 1.4) < 1e-9 && Math.abs(z.contact / z0.contact - 1.4) < 1e-9);
+  assert.ok(Math.abs(z.xp / z0.xp - (1 + 0.2 + 0.25 + 0.25)) < 1e-9);
+  const b0 = base.spawnEnemy('swamp_lord', 400, 400), b = g.spawnEnemy('swamp_lord', 400, 400);
+  assert.ok(b.maxHp === b0.maxHp && b.speed === b0.speed && b.dmg === b0.dmg);
+  const all = arena({ mutators: data.config.mutators.list.map((m) => m.id) });
+  assert.equal(all.mut.reward, data.config.mutators.rewardCap);
+  assert.equal(arena({}).mutators.length, 0);
+  const r = arena({ mapId: '1-1', mutators: ['resistant'] }).spawnEnemy('zombie', 1, 1);
+  assert.ok(Math.abs(r.resist.fire - 0.25) < 1e-9);
+});
+
+t('Biến thể: Thuỷ Triều Quái, Cạn Nguồn Sống, Quái Nổ Tung, Quái Hồi Phục, Mong Manh, Mana Cạn Kiệt, Tinh Anh Tràn Lan', () => {
+  const h = arena({ mapId: '1-1', mutators: ['horde'] });
+  h.updateSpawner = Game.prototype.updateSpawner;
+  run(h, 20);
+  const n0 = arena({ mapId: '1-1' }); n0.updateSpawner = Game.prototype.updateSpawner; run(n0, 20);
+  assert.ok(h.aliveNormal > n0.aliveNormal * 1.2, `${h.aliveNormal} vs ${n0.aliveNormal}`);
+  const d = arena({ mutators: ['drought'] });
+  for (let i = 0; i < 400; i++) { const e = d.spawnEnemy('zombie', 50, 50); d.killEnemy(e, 'fire'); }
+  assert.ok(!d.pickups.some((k) => k.kind === 'hp' || k.kind === 'mana'));
+  const v = arena({ mutators: ['volatile'] });
+  for (let i = 0; i < 200; i++) v.killEnemy(v.spawnEnemy('zombie', 50, 50), 'fire');
+  const blasts = v.pending.filter((pd) => pd.kind === 'eliteBlast').length;
+  assert.ok(blasts > 10 && blasts < 70, `nổ ${blasts}`);
+  const r = arena({ mutators: ['regen'] });
+  const z = r.spawnEnemy('zombie', 9000, 9000); z.hp = z.maxHp * 0.5; z.speed = 0;
+  run(r, 5);
+  assert.ok(z.hp > z.maxHp * 0.5 * 1.1);
+  const gl = arena({ mutators: ['glass'] }); gl.player.hp = gl.stats.maxHp = 1000;
+  const gl0 = arena({}); gl0.player.hp = gl0.stats.maxHp = 1000;
+  gl.hurtPlayer(100, 'fire', 'x'); gl0.hurtPlayer(100, 'fire', 'x');
+  assert.ok(Math.abs((1000 - gl.player.hp) / (1000 - gl0.player.hp) - 1.25) < 1e-9);
+  const md = arena({ mutators: ['mana_drought'] }), m0 = arena({});
+  md.player.mana = m0.player.mana = 0; md.update(1); m0.update(1);
+  assert.ok(Math.abs(md.player.mana / m0.player.mana - 0.5) < 0.05);
+  const el = arena({ mutators: ['elite_tide'] });
+  let elites = 0;
+  for (let i = 0; i < 1000; i++) if (el.spawnEnemy('zombie', 1, 1).elite) elites++;
+  assert.ok(elites > 20 && elites < 70, `tinh anh ${elites}`);
+});
+
+t('Biến thể ngẫu nhiên: cùng seed ra cùng danh sách, tắt thì không đổi diễn biến, tính trước rồi mới vào trận', () => {
+  const a = arena({ seed: 5, rollMutators: true }), b = arena({ seed: 5, rollMutators: true });
+  assert.deepEqual(a.mutators.map((m) => m.id), b.mutators.map((m) => m.id));
+  assert.ok(a.mutators.length >= 1 && a.mutators.length <= 3);
+  assert.equal(new Set(a.mutators.map((m) => m.id)).size, a.mutators.length);
+  const counts = [0, 0, 0, 0];
+  for (let s = 1; s <= 400; s++) counts[arena({ seed: s, rollMutators: true }).mutators.length]++;
+  assert.ok(counts[1] > counts[2] && counts[2] > counts[3] && counts[0] === 0, counts.join(','));
+  const off = arena({ seed: 5 }), off2 = arena({ seed: 5 });
+  assert.equal(off.rng.next(), off2.rng.next());
+  assert.equal(a.rng.next(), arena({ seed: 5 }).rng.next(), 'bốc biến thể không dùng RNG của trận');
+  assert.ok(a.banner && a.banner.text.startsWith('Biến thể:'));
+});
+
+t('Vô Tận: màn xoay vòng, độ khó tăng theo tầng, biến thể tăng dần, ghi tầng cao nhất, không đụng tiến độ', () => {
+  const E = data.config.endless, A = data.difficultiesById[E.base];
+  const g1 = arena({ endlessTier: 1 }), g2 = arena({ endlessTier: 2 }), g6 = arena({ endlessTier: 6 }), g21 = arena({ endlessTier: 21 });
+  assert.deepEqual([g1.map.id, g2.map.id, g6.map.id, g21.map.id], ['1-1', '1-2', '2-1', '1-1']);
+  const last = data.maps[data.mapOrder[19]];
+  assert.ok(g1.map.hpMult === last.hpMult && g1.map.dmgMult === last.dmgMult);
+  assert.equal(g1.diff.id, 'endless');
+  assert.ok(Math.abs(g1.diff.hpMult - A.hpMult) < 1e-9);
+  assert.ok(Math.abs(g6.diff.hpMult - A.hpMult * E.hpGrowth ** 5) < 1e-6);
+  assert.ok(Math.abs(g6.diff.dmgMult - A.dmgMult * E.dmgGrowth ** 5) < 1e-6);
+  assert.ok(g6.diff.monsterResist > g1.diff.monsterResist && g21.diff.monsterResist <= E.resistCap + 1e-9);
+  assert.equal(g1.armorLevel, 20 + 1 + A.armorLevelOffset);
+  assert.deepEqual([1, 3, 6, 7, 16, 90].map((T) => arena({ endlessTier: T }).mutators.length), [0, 1, 1, 2, 4, 4]);
+  assert.ok(g2.spawnEnemy('zombie', 1, 1).maxHp > 0);
+  // thắng / thua
+  const ch = P.createCharacter(data);
+  const w = new Game(data, ch, { seed: 1, headless: true, endlessTier: 3 });
+  w.bossTime = 123.4; w.win();
+  assert.equal(w.result.endless.tier, 3);
+  assert.ok(w.result.endless.newBest && ch.endless.best === 3 && ch.endless.bestTime === 123.4);
+  assert.equal(P.progressOf(ch, 'abyss'), 0);
+  assert.equal(ch.mapProgress, 0);
+  assert.deepEqual(ch.records, {});
+  const w2 = new Game(data, ch, { seed: 1, headless: true, endlessTier: 2 });
+  w2.bossTime = 50; w2.win();
+  assert.ok(!w2.result.endless.newBest && ch.endless.best === 3);
+  const d = new Game(data, ch, { seed: 1, headless: true, endlessTier: 4 });
+  d.die('x');
+  assert.deepEqual(ch.mapDeaths, {});
+  // Rương boss: thưởng "lần đầu" chỉ cho tầng chưa từng qua, chơi lại tầng thấp thì không có
+  assert.ok(new Game(data, ch, { seed: 1, headless: true, endlessTier: 4 }).chestFirstClear());
+  assert.ok(!new Game(data, ch, { seed: 1, headless: true, endlessTier: 3 }).chestFirstClear());
+  assert.ok(!new Game(data, ch, { seed: 1, headless: true, endlessTier: 1 }).chestFirstClear());
+  assert.ok(new Game(data, P.createCharacter(data), { seed: 1, headless: true, mapId: '1-1' }).chestFirstClear());
+  assert.ok(!P.endlessUnlocked(ch, data));
+  ch.diffProgress = { abyss: 20 };
+  assert.ok(P.endlessUnlocked(ch, data));
+  assert.equal(P.endlessBest(ch), 3);
+});
+
+t('Lưu nhân vật: Vô Tận và công tắc biến thể được giữ khi xuất/nhập mã', () => {
+  const ch = P.createCharacter(data);
+  ch.endless = { best: 7, bestTime: 211.5 };
+  ch.mutatorsOn = true;
+  const back = S.importCode(S.exportCode(ch, S.newStash(data), data), data).ch;
+  assert.deepEqual(back.endless, { best: 7, bestTime: 211.5 });
+  assert.equal(back.mutatorsOn, true);
+  const old = S.normalizeCharacter({ level: 5 }, data);
+  assert.deepEqual(old.endless, { best: 0, bestTime: 0 });
+  assert.equal(old.mutatorsOn, false);
+  const bad = S.normalizeCharacter({ endless: { best: -3, bestTime: 'x' }, mutatorsOn: 'yes' }, data);
+  assert.deepEqual([bad.endless.best, bad.endless.bestTime, bad.mutatorsOn], [0, 0, true]);
+});
+
 // Nạp các file giao diện để bắt lỗi cú pháp (vd. khai báo trùng tên biến) mà các kiểm tra lõi không chạm tới.
 for (const f of ['render', 'panel', 'sprites', 'skilltext', 'tooltip', 'debug', 'input', 'telemetry', 'look']) {
   try { await import(`../src/ui/${f}.js`); n++; console.log(`ok - nạp được src/ui/${f}.js`); }
   catch (e) { console.error(`LỖI - src/ui/${f}.js: ${e.message}`); throw e; }
+}
+
+// Vẽ thử bằng canvas giả: chạy toàn bộ đường vẽ (quái, boss, đòn báo trước, vùng, đạn, HUD biến thể) để bắt lỗi lúc chạy.
+{
+  const mkCtx = () => new Proxy({}, {
+    get: (t, k) => (k in t ? t[k] : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : k === 'measureText' ? () => ({ width: 10 }) : () => {}),
+    set: (t, k, v) => { t[k] = v; return true; },
+  });
+  globalThis.window = { devicePixelRatio: 1, innerWidth: 900, innerHeight: 600 };
+  globalThis.OffscreenCanvas = class { constructor(w, h) { this.width = w; this.height = h; } getContext() { return mkCtx(); } };
+  const { Renderer } = await import('../src/ui/render.js');
+  const canvas = { getContext: () => mkCtx(), style: {}, width: 0, height: 0 };
+  const rend = new Renderer(canvas);
+  const ui = { debugVisible: false, debug: false, debugHud: false, fps: 60, timeScale: 1, bot: false, god: false, showDamage: true, resume: 0, joy: null };
+  const scenes = [['2-5', 'bone_king', ['wraith', 'bone_brute']], ['3-5', 'ash_colossus', ['ember_wolf', 'ash_imp']], ['4-5', 'abyss_maw', ['swamp_toad', 'mire_witch']], ['1-5', 'swamp_lord', ['zombie', 'bat']]];
+  for (const [mapId, boss, mobs] of scenes) {
+    t(`Vẽ không lỗi: ${boss} và quái ${mobs.join(', ')} (kèm biến thể, đòn báo trước, vùng, đạn)`, () => {
+      const g = arena({ mapId, mutators: ['swift', 'volatile', 'glass'] });
+      mobs.forEach((m, i) => { const e = g.spawnEnemy(m, g.player.x + 120 + i * 40, g.player.y + 30); e.atkT = 0; });
+      g.spawnBoss(boss);
+      const states = new Set(), kinds = new Set();
+      for (let i = 0; i < 60 * 75; i++) {
+        g.update(1 / 60);
+        if (i % 3 === 0) {
+          for (const pd of g.pending) kinds.add(pd.kind);
+          for (const z of g.zones) kinds.add('zone:' + z.kind);
+          if (g.boss) states.add(g.boss.b.state);
+          rend.draw(g, ui);
+        }
+        if (g.over) break;
+      }
+      if (data.monsters[boss].kit) {
+        for (const st of ['cast', 'ctele', 'dash']) assert.ok(states.has(st), `chưa vẽ trạng thái ${st}`);
+        assert.ok(kinds.has('blast') || kinds.has('kitshot'), [...kinds].join(','));
+      }
+      for (const m of mobs) assert.ok(rend.sprites.get(m, 'normal', 0, false), `sprite ${m}`);
+    });
+  }
 }
 
 console.log(`\n${n} kiểm tra đều qua.`);

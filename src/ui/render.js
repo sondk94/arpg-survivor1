@@ -1,7 +1,7 @@
 // Vẽ thế giới và HUD bằng Canvas 2D, hình khối đơn giản.
 import { fmtTime } from '../core/game.js';
 import { xpToNext } from '../core/progression.js';
-import { buildSprites, drawMage, drawWarrior, drawGravedigger, drawSwampLord, drawSummoner, drawWolf, drawBear, drawBird, drawSSRAura } from './sprites.js';
+import { buildSprites, KIT_BOSS_PAINTERS, drawMage, drawWarrior, drawGravedigger, drawSwampLord, drawSummoner, drawWolf, drawBear, drawBird, drawSSRAura } from './sprites.js';
 import { appearance, appearanceKey } from './look.js';
 
 const TAU = Math.PI * 2;
@@ -156,11 +156,18 @@ export class Renderer {
         ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, TAU); ctx.fill();
         ctx.strokeStyle = `rgba(255,160,60,${0.5 * fade})`;
         ctx.lineWidth = 2; ctx.stroke();
+      } else if (z.kind === 'hazard') {
+        ctx.fillStyle = z.color; ctx.strokeStyle = z.color;
+        ctx.globalAlpha = 0.25 * fade;
+        ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, TAU); ctx.fill();
+        ctx.globalAlpha = 0.6 * fade; ctx.lineWidth = 2; ctx.stroke();
+        ctx.globalAlpha = 1;
       } else if (z.kind === 'mudwave') {
         // Sóng bùn loang ra, chừa một khe để né.
-        ctx.strokeStyle = `rgba(130,95,55,${0.85 * fade})`;
+        if (z.color) { ctx.strokeStyle = z.color; ctx.globalAlpha = 0.85 * fade; } else ctx.strokeStyle = `rgba(130,95,55,${0.85 * fade})`;
         ctx.lineWidth = z.width;
         ctx.beginPath(); ctx.arc(z.x, z.y, z.r, z.gapA + z.gapHalf, z.gapA - z.gapHalf + TAU); ctx.stroke();
+        ctx.globalAlpha = 1;
       } else if (z.kind === 'swarm') {
         // Đám ong: nhiều chấm vàng bay lượn trong vùng.
         ctx.fillStyle = `rgba(255,210,60,${0.1 * fade})`;
@@ -236,6 +243,21 @@ export class Renderer {
         ctx.beginPath();
         for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; ctx.moveTo(pd.x, pd.y); ctx.lineTo(pd.x + Math.cos(a) * pd.r * k, pd.y + Math.sin(a) * pd.r * k); }
         ctx.stroke();
+      } else if (pd.kind === 'blast') {
+        // Vùng nổ của boss chương: viền màu + lõi lớn dần tới lúc nổ.
+        ctx.strokeStyle = pd.color; ctx.lineWidth = 2;
+        ctx.globalAlpha = 0.9;
+        ctx.beginPath(); ctx.arc(pd.x, pd.y, pd.r, 0, TAU); ctx.stroke();
+        ctx.fillStyle = pd.color;
+        ctx.globalAlpha = 0.12 + 0.22 * k;
+        ctx.beginPath(); ctx.arc(pd.x, pd.y, pd.r * k, 0, TAU); ctx.fill();
+        ctx.globalAlpha = 1;
+      } else if ((pd.kind === 'kitshot' || pd.kind === 'kitwave') && pd.src && !pd.src.dead) {
+        // Boss đang gồng: vòng sáng quanh người trước khi bắn / tung sóng.
+        const col = pd.mv.color || '#ffffff';
+        ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.globalAlpha = 0.35 + 0.5 * k;
+        ctx.beginPath(); ctx.arc(pd.src.x, pd.src.y, pd.src.r * (1.1 + 0.6 * k), 0, TAU); ctx.stroke();
+        ctx.globalAlpha = 1;
       } else if (pd.kind === 'eliteBlast') {
         ctx.strokeStyle = 'rgba(255,60,30,0.9)';
         ctx.lineWidth = 3;
@@ -395,6 +417,13 @@ export class Renderer {
         const fps = e.flying ? 16 : Math.max(5, (e.speed * (1 - e.slowPct)) / (e.def.radius * 2.6) * 8);
         frame = Math.floor(e.t * fps + e.phase * 4) % 8;
       }
+      if (e.ch && e.ch.state === 'tele') {
+        // Quái lao tới: vạch đỏ báo trước hướng và quãng lao.
+        const c = e.def.charge, len = c.speed * c.duration;
+        ctx.strokeStyle = 'rgba(255,70,50,0.75)'; ctx.lineWidth = Math.max(3, e.r * 0.5); ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x + e.ch.ax * len, e.y + e.ch.ay * len); ctx.stroke();
+        ctx.lineCap = 'butt';
+      }
       const sp = this.sprites.get(e.type, tint, frame, face < 0);
       const k = e.r / sp.r; // tinh anh to hơn: co giãn (ít con nên không tốn)
       if (k === 1) {
@@ -535,6 +564,24 @@ export class Renderer {
     const face = p.x >= e.x ? 1 : -1;
     const moving = !(e.frozenT > 0) && !(e.b && e.b.state !== 'chase' && e.b.state !== 'dash');
     const phase = moving ? (e.t * (e.b && e.b.state === 'dash' ? 3 : 1.1)) % 1 : 0;
+    if (e.ai === 'boss' && e.def.kit) {
+      const b = e.b;
+      if (b.state === 'ctele') {
+        const k = 1 - b.t / (b.teleDur || 1);
+        const ang = Math.atan2(b.ty - b.sy, b.tx - b.sx);
+        const len = Math.hypot(b.tx - b.sx, b.ty - b.sy) + 120;
+        ctx.save();
+        ctx.translate(b.sx, b.sy); ctx.rotate(ang);
+        ctx.fillStyle = `rgba(230,40,40,${0.15 + 0.25 * k})`;
+        ctx.fillRect(0, -e.r, len, e.r * 2);
+        ctx.strokeStyle = 'rgba(255,60,60,0.9)'; ctx.lineWidth = 2;
+        ctx.strokeRect(0, -e.r, len, e.r * 2);
+        ctx.restore();
+      }
+      const bf = b.state === 'ctele' || b.state === 'dash' ? (b.tx >= e.x ? 1 : -1) : face;
+      (KIT_BOSS_PAINTERS[e.def.look] || drawSwampLord)(ctx, e, bf, phase, { enraged: g.enraged, tint: e.hit > 0 ? '#f4f0e8' : null });
+      return;
+    }
     if (e.ai === 'boss') {
       const b = e.b;
       if (b.state === 'tele') {
@@ -662,6 +709,17 @@ export class Renderer {
     ctx.strokeStyle = '#8a7f60';
     ctx.lineWidth = 1.5;
     for (const s of g.shots) {
+      if (s.look === 'orb') {
+        ctx.save();
+        ctx.fillStyle = s.color; ctx.globalAlpha = 0.3;
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 2, 0, TAU); ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.7;
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 0.4, 0, TAU); ctx.fill();
+        ctx.restore();
+        continue;
+      }
       if (s.look === 'venom') {
         // Đạn độc của boss.
         ctx.save();
@@ -871,6 +929,11 @@ export class Renderer {
     ctx.fillStyle = '#bdb6a2';
     ctx.fillText(`${g.diff && g.diff.id !== 'normal' ? `${g.diff.name} · ` : ''}Màn ${g.map.id}: ${g.map.name}${g.map.hpMult > 1.0001 ? ` · máu +${Math.round((g.map.hpMult - 1) * 100)}%` : ''}`, w - 14, 22);
 
+    if (g.mutators && g.mutators.length) {
+      ctx.font = '600 12px system-ui, sans-serif';
+      ctx.fillStyle = '#ffb36a';
+      g.mutators.forEach((m, i) => ctx.fillText(`🎲 ${m.name}`, w - 14, 40 + i * 16));
+    }
     ctx.textAlign = 'center';
     // Sau khi hạ boss: nhắc nhặt rương / đếm ngược kết thúc màn.
     if (g.victory) {

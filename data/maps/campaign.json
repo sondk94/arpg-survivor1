@@ -47,7 +47,36 @@
             ]
           }
         ]
-      }
+      },
+      "spawnSplit": {
+        "zombie": {
+          "zombie": 0.7,
+          "bone_brute": 0.3
+        },
+        "bone_thrower": {
+          "bone_thrower": 0.6,
+          "wraith": 0.4
+        }
+      },
+      "eventSwap": {
+        "swamp_lord": "bone_king"
+      },
+      "eventText": {
+        "retreat": "Xương cốt trỗi dậy... Vua Xương Bất Tử sắp xuất hiện!",
+        "enrage": "Vua Xương Bất Tử nổi điên! Sát thương ×2"
+      },
+      "extraEvents": [
+        {
+          "t": 20,
+          "type": "banner",
+          "text": "Xương Chiến Binh xuất hiện"
+        },
+        {
+          "t": 89,
+          "type": "banner",
+          "text": "Oan Hồn xuất hiện"
+        }
+      ]
     },
     {
       "id": 3,
@@ -82,7 +111,36 @@
             ]
           }
         ]
-      }
+      },
+      "spawnSplit": {
+        "zombie": {
+          "zombie": 0.6,
+          "ember_wolf": 0.4
+        },
+        "bone_thrower": {
+          "bone_thrower": 0.6,
+          "ash_imp": 0.4
+        }
+      },
+      "eventSwap": {
+        "swamp_lord": "ash_colossus"
+      },
+      "eventText": {
+        "retreat": "Cây cổ thụ rực cháy... Cổ Thụ Tro Tàn sắp xuất hiện!",
+        "enrage": "Cổ Thụ Tro Tàn nổi điên! Sát thương ×2"
+      },
+      "extraEvents": [
+        {
+          "t": 20,
+          "type": "banner",
+          "text": "Sói Than Hồng xuất hiện"
+        },
+        {
+          "t": 89,
+          "type": "banner",
+          "text": "Tiểu Quỷ Tro xuất hiện"
+        }
+      ]
     },
     {
       "id": 4,
@@ -117,7 +175,36 @@
             ]
           }
         ]
-      }
+      },
+      "spawnSplit": {
+        "zombie": {
+          "zombie": 0.65,
+          "swamp_toad": 0.35
+        },
+        "bone_thrower": {
+          "bone_thrower": 0.55,
+          "mire_witch": 0.45
+        }
+      },
+      "eventSwap": {
+        "swamp_lord": "abyss_maw"
+      },
+      "eventText": {
+        "retreat": "Mặt nước sôi sục... Thuỷ Quái Vực Sâu sắp xuất hiện!",
+        "enrage": "Thuỷ Quái Vực Sâu nổi điên! Sát thương ×2"
+      },
+      "extraEvents": [
+        {
+          "t": 20,
+          "type": "banner",
+          "text": "Cóc Đầm Lầy xuất hiện"
+        },
+        {
+          "t": 89,
+          "type": "banner",
+          "text": "Phù Thuỷ Đầm Lầy xuất hiện"
+        }
+      ]
     }
   ],
   "maps": [

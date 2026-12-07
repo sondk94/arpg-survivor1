@@ -5,6 +5,8 @@ import * as P from './progression.js';
 import { generateItem, generateRune, generateSSR, addToInventory, canAdd } from './items.js';
 import { MinionMixin } from './minions.js';
 import { UltimateMixin } from './ultimates.js';
+import { ChapterMixin } from './chapters.js';
+import { rollMutators, rollCount, mutatorEffects } from './mutators.js';
 import { lootDecision, makeRoomFor, mainTree } from './loot.js';
 import { sellValue } from './items.js';
 
@@ -57,18 +59,37 @@ export class Game {
     this.data = data;
     this.cfg = data.config;
     this.ch = ch;
-    this.map = data.maps[opts.mapId || data.mapOrder[0]];
+    this.endlessTier = opts.endlessTier ? Math.max(1, Math.floor(opts.endlessTier)) : 0;
+    if (this.endlessTier) {
+      // Vô Tận: mỗi tầng một màn (xoay vòng 20 màn để gặp đủ boss các chương), độ khó của màn cuối Vực Thẳm rồi tăng dần theo tầng.
+      const E = data.config.endless, T = this.endlessTier, base = data.difficultiesById[E.base];
+      const last = data.maps[data.mapOrder[data.mapOrder.length - 1]];
+      const src = data.maps[data.mapOrder[(T - 1) % data.mapOrder.length]];
+      this.map = { ...src, hpMult: last.hpMult, dmgMult: last.dmgMult, difficulty: last.hpMult, rewardMult: last.rewardMult, itemLevelBonus: last.itemLevelBonus, endlessTier: T };
+      const gr = (k) => Math.pow(E[k], T - 1);
+      this.diff = {
+        ...base, id: 'endless', name: `${E.name} · Tầng ${T}`, color: E.color,
+        hpMult: base.hpMult * gr('hpGrowth'), dmgMult: base.dmgMult * gr('dmgGrowth'), bossDmgMult: (base.bossDmgMult ?? base.dmgMult) * gr('dmgGrowth'),
+        xpMult: base.xpMult * gr('xpGrowth'), rareMult: base.rareMult * gr('rareGrowth'), uniqueMult: base.uniqueMult * gr('rareGrowth'),
+        monsterResist: Math.min(E.resistCap, base.monsterResist + E.resistPerTier * (T - 1)),
+      };
+    } else {
+      this.map = data.maps[opts.mapId || data.mapOrder[0]];
+      this.diff = data.difficultiesById[opts.difficulty || 'normal'] || data.difficulties[0];
+    }
     if (!this.map) throw new Error(`Không có màn ${opts.mapId}`);
-    this.diff = data.difficultiesById[opts.difficulty || 'normal'] || data.difficulties[0];
     this.seed = opts.seed ?? ((Math.random() * 0xffffffff) >>> 0);
     this.rng = new RNG(this.seed);
+    // Biến thể của lượt chơi: dùng RNG riêng nên không làm đổi diễn biến của trận khi tắt.
+    this.mutators = this.pickMutators(opts);
+    this.mut = mutatorEffects(this.mutators, this.cfg);
     this.headless = !!opts.headless;
     this.viewW = opts.viewW || 1280;
     this.viewH = opts.viewH || 720;
     this.W = this.map.size[0];
     this.H = this.map.size[1];
     // Cấp quái dùng cho công thức giáp: theo thứ tự màn và độ khó (Bình thường 1–20, Ác mộng 21–40, Địa ngục 41–60).
-    this.armorLevel = Math.max(1, data.mapOrder.indexOf(this.map.id) + 1) + (this.diff.armorLevelOffset || 0);
+    this.armorLevel = this.endlessTier ? data.mapOrder.length + this.endlessTier + (this.diff.armorLevelOffset || 0) : Math.max(1, data.mapOrder.indexOf(this.map.id) + 1) + (this.diff.armorLevelOffset || 0);
     this.duration = this.cfg.run.duration;
     this.time = 0;
     this.timeShift = 0; // gọi boss sớm: đồng hồ màn nhảy tới lúc quái rút lui
@@ -149,7 +170,7 @@ export class Game {
     this.invFullT = 0;
     this.buffs = []; // { id, dmgPct, armorMult, t }
     // Hiệu ứng bộ SSR.
-    this.specialT = { cataclysm: 0, spiritWolf: 0 };
+    this.specialT = { cataclysm: 0, spiritWolf: Infinity }; // Infinity: Sói Linh Hồn được gọi ngay khi vào trận
     this.undyingCd = 0;
     this.elemHitT = {};
     this.packRageT = 0;
@@ -158,6 +179,21 @@ export class Game {
     // Tuyệt kỹ: hiệu ứng bộc phát đang chạy.
     this.ultActive = null;
     this.ultProcIcd = 0;
+    if (this.mutators.length) this.showBanner(`Biến thể: ${this.mutators.map((m) => m.name).join(' · ')}`, 4.5);
+  }
+
+  // Danh sách biến thể của lượt: opts.mutators (id, dùng khi thử nghiệm) > Vô Tận (luôn có, tăng theo tầng) > opts.rollMutators (bốc 1–3).
+  pickMutators(opts) {
+    const M = this.cfg.mutators;
+    if (!M) return [];
+    if (Array.isArray(opts.mutators)) return opts.mutators.map((id) => M.list.find((x) => x.id === id)).filter(Boolean);
+    const mrng = new RNG((this.seed ^ 0x5bd1e995) >>> 0);
+    if (this.endlessTier) {
+      const E = this.cfg.endless;
+      if (this.endlessTier < E.mutatorFromTier) return [];
+      return rollMutators(mrng, this.cfg, Math.min(E.maxMutators, 1 + Math.floor((this.endlessTier - E.mutatorFromTier) / E.mutatorEveryTiers)));
+    }
+    return opts.rollMutators ? rollMutators(mrng, this.cfg, rollCount(mrng, this.cfg)) : [];
   }
 
   // ---------- Tiện ích ----------
@@ -311,13 +347,14 @@ export class Game {
   updateSpawner(dt) {
     const ph = this.phase();
     if (!ph || ph.perTick <= 0 || this.retreating) return;
+    const hm = this.mut.horde, perTick = ph.perTick * hm, maxAlive = ph.maxAlive * hm;
     this.spawnTimer -= dt;
     while (this.spawnTimer <= 0) {
       this.spawnTimer += this.map.spawnInterval;
       // "perTick con mỗi spawnInterval giây": một đàn dơi trừ đúng số con vào ngân sách (có thể nợ sang lượt sau).
-      this.spawnCredit = Math.min((this.spawnCredit || 0) + ph.perTick, ph.perTick);
+      this.spawnCredit = Math.min((this.spawnCredit || 0) + perTick, perTick);
       while (this.spawnCredit > 0) {
-        const room = ph.maxAlive - this.aliveNormal;
+        const room = maxAlive - this.aliveNormal;
         if (room <= 0) break;
         let type = this.rng.weighted(ph.weights);
         if (!type) break;
@@ -399,16 +436,25 @@ export class Game {
       e.hp *= rp.hp; e.maxHp = e.hp;
       e.xp *= rp.xp;
     }
+    // Biến thể: chỉ áp cho quái thường (boss và trùm nhỏ giữ nguyên); thưởng kinh nghiệm áp cho tất cả.
+    const mu = this.mut;
+    if (!e.big) {
+      if (mu.hp !== 1) { e.hp *= mu.hp; e.maxHp = e.hp; }
+      if (mu.speed !== 1) e.speed *= mu.speed;
+      if (mu.dmg !== 1) { e.dmg *= mu.dmg; e.contact *= mu.dmg; }
+    }
+    if (mu.reward) e.xp *= 1 + mu.reward;
     if (def.ai === 'miniboss') e.summonT = def.summonInterval;
-    if (def.ai === 'boss') e.b = { state: 'chase', atkT: def.attackInterval, next: 'slam', t: 0, phase2: false, batT: def.phase2.batInterval };
+    if (def.ai === 'boss') e.b = def.kit ? this.initKitBoss(def) : { state: 'chase', atkT: def.attackInterval, next: 'slam', t: 0, phase2: false, batT: def.phase2.batInterval };
     this.enemies.push(e);
     if (!e.big) this.aliveNormal++;
+    if (mu.eliteChance && !e.big && this.data.monsters.elite.baseTypes.includes(typeId) && this.rng.next() < mu.eliteChance) this.makeElite(e);
     return e;
   }
 
   // Độ khó cao: quái có thêm kháng mọi nguyên tố (vật lý được nửa).
   diffResist(base) {
-    const add = this.diff.monsterResist || 0;
+    const add = (this.diff.monsterResist || 0) + (this.mut?.resist || 0);
     if (!add) return base;
     const o = { ...base };
     for (const k of ['fire', 'cold', 'lightning', 'poison']) o[k] = (o[k] || 0) + add;
@@ -459,7 +505,7 @@ export class Game {
     p.hurt = Math.max(0, p.hurt - dt);
     const link = this.minions.length ? this.spiritLinkCount() : 0;
     const linkRegen = link ? link * P.lv(this.data.skills.spirit_link.perMinionManaRegen, this.lvl('spirit_link')) : 0;
-    p.mana = Math.min(this.stats.maxMana, p.mana + this.stats.manaRegen * (1 + linkRegen) * dt);
+    p.mana = Math.min(this.stats.maxMana, p.mana + this.stats.manaRegen * this.mut.manaRegen * (1 + linkRegen) * dt);
     p.hp = Math.min(this.stats.maxHp, p.hp + this.stats.hpRegen * dt);
     this.log.minHpPct = Math.min(this.log.minHpPct, p.hp / this.stats.maxHp);
   }
@@ -493,7 +539,7 @@ export class Game {
     let dmg = amount;
     // Kiên Cường (Chiến Binh): nhận ít sát thương hơn từ boss và trùm nhỏ.
     if (opts.boss) dmg *= this.pcfg.bossDmgTaken ?? 1;
-    dmg *= this.ultDmgTakenMult();
+    dmg *= this.ultDmgTakenMult() * this.mut.taken;
     if (type === 'physical') {
       const lvl = opts.level || this.armorLevel;
       const a = this.stats.armor * this.armorMult();
@@ -544,7 +590,7 @@ export class Game {
     this.over = true;
     this.log.cause = cause;
     this.ch.deaths++;
-    this.ch.mapDeaths[this.map.id] = (this.ch.mapDeaths[this.map.id] || 0) + 1;
+    if (!this.endlessTier) this.ch.mapDeaths[this.map.id] = (this.ch.mapDeaths[this.map.id] || 0) + 1;
     this.result = { win: false, cause, time: this.time };
     this.emit({ type: 'death', cause });
   }
@@ -558,6 +604,7 @@ export class Game {
     }
     this.over = true;
     this.ch.clears++;
+    if (this.endlessTier) { this.winEndless(); return; }
     const flawless = !(this.ch.mapDeaths[this.map.id] > 0);
     // Mở khoá màn kế tiếp.
     const idx = this.map.index ?? 0;
@@ -1209,9 +1256,16 @@ export class Game {
     }
     if (!e.flee) {
       this.dropXp(e.x, e.y, e.xp);
-      if (e.elite || this.rng.next() < drops.hpPotion.chance) this.dropPickup('hp', e.x + 8, e.y);
-      if (this.rng.next() < drops.manaPotion.chance) this.dropPickup('mana', e.x - 8, e.y);
+      if (!this.mut.noPotions) {
+        if (e.elite || this.rng.next() < drops.hpPotion.chance) this.dropPickup('hp', e.x + 8, e.y);
+        if (this.rng.next() < drops.manaPotion.chance) this.dropPickup('mana', e.x - 8, e.y);
+      }
       this.dropLoot(e, e.elite ? 'elite' : e.ai === 'miniboss' ? 'miniboss' : 'normal');
+    }
+    // Biến thể Quái Nổ Tung: một phần quái thường chết thì nổ sau một lúc.
+    if (this.mut.volatileChance && !e.big && !e.flee && this.rng.next() < this.mut.volatileChance) {
+      const V = this.mut.volatile;
+      this.pending.push({ kind: 'eliteBlast', t: V.delay, dur: V.delay, x: e.x, y: e.y, r: V.radius, dmg: V.damage * e.dmgMult, name: e.name });
     }
     if (e.affixes.includes('fire_enchanted')) {
       const ex = this.data.monsters.elite.affixes.fire_enchanted.deathExplosion;
@@ -1263,10 +1317,24 @@ export class Game {
       if (this.specialT.cataclysm >= sp.cataclysm.interval && this.castCataclysm(sp.cataclysm)) this.specialT.cataclysm = 0;
     }
     if (sp.spiritWolf) {
-      this.specialT.spiritWolf += dt;
-      if (this.specialT.spiritWolf >= sp.spiritWolf.interval && this.nearestEnemy(500)) {
-        this.specialT.spiritWolf = 0;
-        this.spawnSpiritWolf(sp.spiritWolf);
+      const w = sp.spiritWolf;
+      if (w.persistent) {
+        // Tồn tại đến khi chết; chết thì sau `respawn` giây gọi lại (không cần có quái gần).
+        if (this.minions.some((m) => !m.dead && m.kind === 'spirit')) {
+          this.specialT.spiritWolf = 0; // đang sống: đếm lại từ lúc nó chết
+        } else {
+          this.specialT.spiritWolf += dt;
+          if (this.specialT.spiritWolf >= (w.respawn ?? w.interval)) {
+            this.specialT.spiritWolf = 0;
+            this.spawnSpiritWolf(w);
+          }
+        }
+      } else {
+        this.specialT.spiritWolf += dt;
+        if (this.specialT.spiritWolf >= w.interval && this.nearestEnemy(500)) {
+          this.specialT.spiritWolf = 0;
+          this.spawnSpiritWolf(w);
+        }
       }
     }
   }
@@ -1296,6 +1364,22 @@ export class Game {
 
   // ---------- Gọi boss sớm ----------
   // Giết đủ run.callBossKills quái (trước khi quái rút lui) thì được gọi boss ngay.
+  // Thưởng "lần đầu qua" của rương boss: màn chiến dịch chưa từng qua ở độ khó này; Vô Tận thì tầng chưa từng qua (chơi lại tầng thấp không có).
+  chestFirstClear() {
+    if (this.endlessTier) return this.endlessTier > (this.ch.endless?.best || 0);
+    return !this.ch.mapClears?.[P.clearKey(this.diff.id, this.map.id)];
+  }
+
+  // Vô Tận: hạ boss của tầng thì ghi tầng cao nhất (không đụng tới tiến độ chiến dịch).
+  winEndless() {
+    const T = this.endlessTier;
+    const E = (this.ch.endless = this.ch.endless || { best: 0, bestTime: 0 });
+    const newBest = T > E.best;
+    if (newBest) { E.best = T; E.bestTime = Math.round((this.bossTime ?? this.time) * 10) / 10; }
+    this.result = { win: true, time: this.bossTime ?? this.time, chestLoot: this.chestLoot || [], overflow: this.overflow || [], flawless: false, firstClear: false, nextMap: null, newRecord: false, difficulty: 'endless', newDifficulty: null, endless: { tier: T, newBest, best: E.best } };
+    this.emit({ type: 'victory', flawless: false });
+  }
+
   canCallBoss() {
     if (this.over || this.victory || this.bossSpawned || this.retreating || this.bossCalled) return false;
     return this.kills >= (this.cfg.run.callBossKills ?? Infinity);
@@ -1329,8 +1413,8 @@ export class Game {
     }
     this.aliveNormal = 0;
     this.shots = [];
-    this.pending = this.pending.filter((pd) => pd.kind !== 'eliteBlast' && pd.kind !== 'pool');
-    this.zones = this.zones.filter((z) => z.kind !== 'poison');
+    this.pending = this.pending.filter((pd) => pd.kind !== 'eliteBlast' && pd.kind !== 'pool' && !pd.hostile);
+    this.zones = this.zones.filter((z) => z.kind !== 'poison' && !z.hostile);
     p.invuln = 0;
     const x = Math.max(40, Math.min(this.W - 40, e.x)), y = Math.max(40, Math.min(this.H - 40, e.y + 85));
     const o = this.pushOutObstacles(x, y, 24);
@@ -1369,7 +1453,7 @@ export class Game {
       items.push(generateItem(this.rng, this.data, ilvl, this.dropOpts({ rarity: this.rng.next() < 0.5 ? 'unique' : 'set' })));
     }
     for (let i = 0; i < C.extraItems; i++) items.push(generateItem(this.rng, this.data, ilvl, this.dropOpts({ minRarity: 'magic', rareMult: C.rareMult * DF.rareMult, uniqueMult: DF.uniqueMult, setMult: C.setMult })));
-    const first = this.ch.mapClears?.[P.clearKey(this.diff.id, this.map.id)] ? false : true;
+    const first = this.chestFirstClear();
     if (first) items.push(generateItem(this.rng, this.data, ilvl, this.dropOpts({ minRarity: 'rare', rareMult: C.rareMult * DF.rareMult, uniqueMult: C.uniqueMult * DF.uniqueMult, setMult: C.setMult })));
     if (this.rng.next() < C.runeChance) items.push(generateRune(this.rng, this.data, ilvl));
     // Đồ Thần thoại (SSR): Ác mộng 1%, Địa ngục 3% mỗi boss, nhân vật từ cấp 60.
@@ -1427,10 +1511,11 @@ export class Game {
     const cfg = D[kind];
     if (!cfg) return;
     const DF = this.diff;
-    if (this.rng.next() < (cfg.runeChance || 0)) this.dropItem(e.x - 10, e.y + 6, generateRune(this.rng, this.data, this.itemLevel(cfg.ilvlBonus || 0)));
+    const R = 1 + this.mut.reward;
+    if (this.rng.next() < (cfg.runeChance || 0) * R) this.dropItem(e.x - 10, e.y + 6, generateRune(this.rng, this.data, this.itemLevel(cfg.ilvlBonus || 0)));
     if (kind === 'normal') {
-      if (this.rng.next() < cfg.itemChance) this.dropItem(e.x, e.y, generateItem(this.rng, this.data, this.itemLevel(), this.dropOpts({ rareMult: DF.rareMult, uniqueMult: DF.uniqueMult })));
-      if (this.rng.next() < cfg.goldChance) this.dropGold(e.x, e.y, this.itemLevel());
+      if (this.rng.next() < cfg.itemChance * R) this.dropItem(e.x, e.y, generateItem(this.rng, this.data, this.itemLevel(), this.dropOpts({ rareMult: DF.rareMult, uniqueMult: DF.uniqueMult })));
+      if (this.rng.next() < cfg.goldChance * R) this.dropGold(e.x, e.y, this.itemLevel());
       return;
     }
     const ilvl = this.itemLevel(cfg.ilvlBonus);
@@ -1551,6 +1636,11 @@ export class Game {
         this.emit({ type: 'shake', amount: 5 });
         break;
       }
+      case 'blast':
+      case 'kitshot':
+      case 'kitwave':
+        this.resolveKitPending(pd);
+        break;
       case 'volley': { // một loạt đạn độc hình quạt của boss
         const e = pd.src;
         if (!e || e.dead) break;
@@ -1622,6 +1712,15 @@ export class Game {
         }
       } else if (z.kind === 'swarm') {
         this.updateSwarmZone(z, dt);
+      } else if (z.kind === 'hazard') {
+        // Vết cháy / vũng độc của boss chương: gây sát thương theo nguyên tố khi đứng trong vùng.
+        z.tickT -= dt;
+        if (z.tickT <= 0) {
+          z.tickT += z.tick;
+          if (Math.hypot(p.x - z.x, p.y - z.y) < z.r + p.r * 0.5) {
+            this.hurtPlayer(z.dps * z.tick * (this.enraged ? 2 : 1), z.element, z.name, { dot: true, boss: true });
+          }
+        }
       } else if (z.kind === 'poison') {
         z.tickT -= dt;
         if (z.tickT <= 0) {
@@ -1644,6 +1743,7 @@ export class Game {
       if (e.dead) continue;
       e.t += dt;
       e.hit = Math.max(0, e.hit - dt);
+      if (this.mut.regen && !e.big && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * this.mut.regen * dt);
       if (e.freezeCd > 0) e.freezeCd -= dt;
       if (e.frozenT > 0) {
         // Đóng băng: đứng yên, không tấn công.
@@ -1705,7 +1805,36 @@ export class Game {
             if (e.atkT <= 0 && d < e.def.attackRange) {
               e.atkT = e.def.attackInterval;
               const s = e.def.projectileSpeed;
-              this.shots.push({ x: e.x, y: e.y, vx: ux * s, vy: uy * s, r: e.def.projectileRadius, dmg: e.dmg, life: e.def.attackRange / s + 0.6, name: e.name, src: e, dead: false });
+              const n = e.def.shotCount || 1, spread = ((e.def.shotSpread || 0) * Math.PI) / 180, a0 = Math.atan2(uy, ux);
+              for (let i = 0; i < n; i++) {
+                const a = a0 + (n > 1 ? (i / (n - 1) - 0.5) * spread : 0);
+                const shot = { x: e.x, y: e.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: e.def.projectileRadius, dmg: e.dmg, life: e.def.attackRange / s + 0.6, name: e.name, src: e, dead: false };
+                if (e.dmgType !== 'physical') shot.type = e.dmgType;
+                if (e.def.shotColor) { shot.look = 'orb'; shot.color = e.def.shotColor; }
+                this.shots.push(shot);
+              }
+              // Phù Thuỷ Đầm Lầy: thả thêm vũng độc xuống chỗ người chơi đang đứng.
+              const pl = e.def.pool;
+              if (pl) this.pending.push({ kind: 'pool', t: pl.delay, dur: pl.delay, x: p.x, y: p.y, r: pl.radius, duration: pl.duration, tick: pl.tick, dps: pl.dps * e.dmgMult });
+            }
+            break;
+          }
+          case 'charger': {
+            // Đi bộ tới gần, báo trước 0,3–0,55 giây rồi lao thẳng một đoạn; đang lao thì đòn chạm mạnh hơn.
+            const c = e.def.charge;
+            const cs = e.ch || (e.ch = { state: 'walk', t: 0, cd: this.rng.range(0.5, c.cooldown), ax: 0, ay: 0 });
+            if (cs.state === 'walk') {
+              vx = ux * spd; vy = uy * spd;
+              cs.cd -= dt;
+              if (cs.cd <= 0 && d < c.range && d > c.minRange) { cs.state = 'tele'; cs.t = c.telegraph; cs.ax = ux; cs.ay = uy; }
+            } else if (cs.state === 'tele') {
+              cs.t -= dt;
+              cs.ax = ux; cs.ay = uy; // còn ngắm theo người chơi cho tới lúc lao
+              if (cs.t <= 0) { cs.state = 'dash'; cs.t = c.duration; }
+            } else {
+              vx = cs.ax * c.speed; vy = cs.ay * c.speed;
+              cs.t -= dt;
+              if (cs.t <= 0) { cs.state = 'walk'; cs.cd = c.cooldown; }
             }
             break;
           }
@@ -1764,7 +1893,7 @@ export class Game {
         const cx = p.x - e.x, cy = p.y - e.y;
         const rr = e.r + p.r;
         if (cx * cx + cy * cy < rr * rr) {
-          const mult = e === this.boss && this.enraged ? e.def.enrageDmgMult : 1;
+          const mult = (e === this.boss && this.enraged ? e.def.enrageDmgMult : 1) * (e.ch?.state === 'dash' ? e.def.charge.damageMult : 1);
           if (this.hurtPlayer(e.contact * mult, e.dmgType, e.name, { boss: e.big })) { this.onEnemyHitPlayer(e); this.ultOnContact(e, e.contact * mult); }
         }
       }
@@ -1869,6 +1998,7 @@ export class Game {
   }
 
   updateBoss(e, dt, ux, uy, d, spd) {
+    if (e.def.kit) return this.updateKitBoss(e, dt, ux, uy, d, spd);
     const def = e.def;
     const b = e.b;
     const p = this.player;
@@ -2123,6 +2253,7 @@ export class Game {
 
 Object.assign(Game.prototype, MinionMixin);
 Object.assign(Game.prototype, UltimateMixin);
+Object.assign(Game.prototype, ChapterMixin);
 
 export function segDist(px, py, x1, y1, x2, y2) {
   const dx = x2 - x1, dy = y2 - y1;

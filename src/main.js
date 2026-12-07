@@ -254,10 +254,21 @@ class App {
     return u[u.length - 1];
   }
 
-  startRun(mapId = this.selectedMap) {
+  // Tầng Vô Tận đang chọn: 1 … (tầng cao nhất đã qua + 1).
+  endlessTierSel() {
+    const max = P.endlessBest(this.ch) + 1;
+    this.endlessTier = Math.max(1, Math.min(max, this.endlessTier || max));
+    return this.endlessTier;
+  }
+
+  startRun(mapId = this.selectedMap, endless = false) {
+    if (endless && !P.endlessUnlocked(this.ch, this.data)) endless = false;
+    this.lastRunEndless = endless;
     const diff = this.currentDiff();
-    if (!mapId || !P.unlockedMaps(this.ch, this.data, diff).includes(mapId)) mapId = this.defaultMap();
-    this.selectedMap = mapId;
+    if (!endless) {
+      if (!mapId || !P.unlockedMaps(this.ch, this.data, diff).includes(mapId)) mapId = this.defaultMap();
+      this.selectedMap = mapId;
+    }
     if (!P.hasActiveSkill(this.ch)) {
       this.panel.open('skills');
       this.panel.flash('Hãy học ít nhất một kỹ năng chủ động trước khi vào bản đồ');
@@ -266,7 +277,8 @@ class App {
     if (this.panel.isOpen) this.panel.close();
     this.villageModal = null;
     this.ch.runs++;
-    this.game = new Game(this.data, this.ch, { mapId, difficulty: diff, viewW: this.renderer.w, viewH: this.renderer.h });
+    const gopts = endless ? { endlessTier: this.endlessTierSel() } : { mapId, difficulty: diff, rollMutators: !!this.ch.mutatorsOn };
+    this.game = new Game(this.data, this.ch, { ...gopts, viewW: this.renderer.w, viewH: this.renderer.h });
     this.game.god = this.ui.god;
     this.game.showDamage = this.ui.showDamage;
     this.state = 'run';
@@ -305,6 +317,8 @@ class App {
       charName: this.ch.name,
       map: g.map.id,
       mode: g.diff.id,
+      endless: r.endless || null,
+      mutators: g.mutators.map((m) => m.name),
       newRecord: !!r.newRecord,
       newDifficulty: r.newDifficulty || null,
       difficulty: Math.round(g.map.difficulty * 1000) / 1000,
@@ -349,6 +363,7 @@ class App {
     rec.autoSold = g.log.autoSold || 0;
     T.saveRun(rec);
     this.lastResult = rec;
+    if (r.endless) this.endlessTier = Math.min(r.endless.tier + 1, r.endless.best + 1);
     if (r.nextMap) this.selectedMap = r.nextMap;
     if (r.newDifficulty) { this.selectedDiff = r.newDifficulty; this.selectedMap = this.data.mapOrder[0]; }
     this.save();
@@ -601,6 +616,7 @@ class App {
           ${noSkill ? `<div class="warn">Chưa có kỹ năng chủ động: bấm "Nhân vật" và học một kỹ năng cấp 1.</div>` : ''}
           ${pts && !noSkill ? `<div class="unspent">Còn ${ch.attrPoints} điểm thuộc tính, ${ch.skillPoints} điểm kỹ năng</div>` : ''}
           <button id="v-start" class="primary go">▶ Vào màn ${esc(cur.id)}: ${esc(cur.name)}<small>Enter${diff !== 'normal' ? ` · ${esc(data.difficultiesById[diff].name)}` : ''}</small></button>
+          ${this.extrasHtml()}
         </div>
       </main>
     </div>
@@ -609,6 +625,10 @@ class App {
     v.querySelectorAll('canvas[data-portrait]').forEach((c) => drawPortrait(c, c.dataset.portrait, c.dataset.self ? appearance(ch, data) : null));
     const go = () => this.startRun();
     $('#v-start').onclick = go;
+    if ($('#v-mut')) $('#v-mut').onchange = (e) => { this.ch.mutatorsOn = e.target.checked; this.save(); this.renderVillage(); };
+    if ($('#e-go')) $('#e-go').onclick = () => this.startRun(undefined, true);
+    if ($('#e-minus')) $('#e-minus').onclick = () => { this.endlessTier = Math.max(1, this.endlessTierSel() - 1); this.renderVillage(); };
+    if ($('#e-plus')) $('#e-plus').onclick = () => { this.endlessTier = this.endlessTierSel() + 1; this.renderVillage(); };
     v.querySelectorAll('[data-diff]').forEach((b) => (b.onclick = () => { this.selectedDiff = b.dataset.diff; this.selectedMap = null; this.viewChap = null; this.renderVillage(); }));
     v.querySelectorAll('[data-chap]').forEach((b) => (b.onclick = () => { this.viewChap = b.dataset.chap; this.renderVillage(); }));
     v.querySelectorAll('[data-map]').forEach((b) => {
@@ -624,6 +644,27 @@ class App {
     $('#v-menu').onclick = () => this.openModal('menu');
     if ($('#v-overflow')) $('#v-overflow').onclick = () => this.openModal('overflow');
     if (this.villageModal) this.bindModal(v);
+  }
+
+  // Biến thể ngẫu nhiên (công tắc) và chế độ Vô Tận.
+  extrasHtml() {
+    const data = this.data;
+    const ch = this.ch;
+    const M = data.config.mutators;
+    const E = data.config.endless;
+    let html = '';
+    if (M) html += `<label class="mut-toggle" title="Mỗi lượt chơi thường bốc 1–3 điều kiện khó hơn: ${esc(M.list.map((m) => m.name).join(', '))}. Đổi lại thêm kinh nghiệm và tỉ lệ rơi đồ."><input type="checkbox" id="v-mut" ${ch.mutatorsOn ? 'checked' : ''}> 🎲 Biến thể ngẫu nhiên <small>(thêm thưởng kinh nghiệm và rơi đồ)</small></label>`;
+    if (E) {
+      if (!P.endlessUnlocked(ch, data)) {
+        html += `<div class="endless locked">🔒 <b>${esc(E.name)}</b> mở khi qua hết ${data.mapOrder.length} màn ${esc(data.difficultiesById[E.base].name)} (${P.progressOf(ch, E.base)}/${data.mapOrder.length})</div>`;
+      } else {
+        const best = P.endlessBest(ch);
+        const t = this.endlessTierSel();
+        html += `<div class="endless" style="--ec:${E.color}"><b>∞ ${esc(E.name)}</b> <small>${best ? `kỷ lục Tầng ${best}` : 'chưa qua tầng nào'} · mỗi tầng một màn, quái mạnh dần, biến thể tăng theo tầng</small>
+          <div class="e-row"><button id="e-minus" class="mini" ${t <= 1 ? 'disabled' : ''}>−</button><b>Tầng ${t}</b><button id="e-plus" class="mini" ${t > best ? 'disabled' : ''}>+</button><button id="e-go" class="primary">▶ Vào Tầng ${t}</button></div></div>`;
+      }
+    }
+    return html;
   }
 
   openModal(m) {
@@ -742,12 +783,14 @@ class App {
     const r = this.lastResult;
     if (!r) return '<p class="muted">Chưa có lượt nào.</p>';
     const rm = data.maps[r.map];
-    const dn = data.difficultiesById[r.mode || 'normal'];
+    const isEnd = r.mode === 'endless';
+    const dn = isEnd ? { name: `${data.config.endless.name}${r.endless ? ` · Tầng ${r.endless.tier}` : ''}`, color: data.config.endless.color } : data.difficultiesById[r.mode || 'normal'];
     const title = r.result === 'win' ? `Hoàn thành màn ${esc(r.map)}: ${esc(rm ? rm.name : '')}!` : r.result === 'quit' ? 'Đã bỏ lượt' : `Gục ngã ở màn ${esc(r.map)}`;
     const nm = r.nextMapUnlocked && data.maps[r.nextMapUnlocked];
     const lines = [];
     if (r.result === 'win') {
       if (r.chestLoot) lines.push(`<div class="chest">🎁 Rương: ${r.chestLoot.map((x) => `<b style="color:${x.rune ? data.runes.byId[x.rune].color : data.items.rarities[x.rarity].color}">${esc(x.name)}</b>`).join(', ')}${r.chestShards ? ` · +${r.chestShards} mảnh` : ''}</div>`);
+      if (r.endless) lines.push(`<div class="chest big">∞ Qua Tầng ${r.endless.tier}!${r.endless.newBest ? ' Kỷ lục mới của nhân vật này.' : ''} Tầng sau: quái mạnh hơn, thêm biến thể.</div>`);
       if (r.newDifficulty) lines.push(`<div class="chest big">🔓 Mở độ khó mới: <b style="color:${data.difficultiesById[r.newDifficulty].color}">${esc(data.difficultiesById[r.newDifficulty].name)}</b>! Quái mạnh hơn nhiều, có kháng nguyên tố; đồ và kinh nghiệm tốt hơn.</div>`);
       if (nm) lines.push(`<div class="chest">🔓 Mở màn <b>${esc(nm.id)} ${esc(nm.name)}</b> (máu quái ×${nm.hpMult.toFixed(2)}).</div>`);
       if (r.newRecord) lines.push(`<div class="chest">⏱ Kỷ lục mới: hạ boss lúc ${fmtTime(r.timeSec)}!</div>`);
@@ -755,9 +798,11 @@ class App {
     } else if (r.result !== 'quit') {
       lines.push(`<div>Nguyên nhân: <b>${esc(r.cause || '-')}</b>. Kinh nghiệm, cấp và đồ đã nhặt vẫn được giữ; màn phải chơi lại từ đầu.</div>`);
     }
+    if (r.mutators && r.mutators.length) lines.push(`<div class="muted">🎲 Biến thể: ${r.mutators.map(esc).join(' · ')}</div>`);
     const loot = (r.itemsPicked || []).filter((x) => x.rarity !== 'normal');
     const next = this.currentMap();
-    const nextLabel = r.result === 'win' && (nm || r.newDifficulty) ? `▶ Chơi tiếp ${esc(next.id)}` : r.result === 'win' ? `▶ Chơi lại ${esc(next.id)}` : `▶ Thử lại ${esc(next.id)}`;
+    const nextTier = this.endlessTierSel();
+    const nextLabel = isEnd ? (r.result === 'win' ? `▶ Tầng ${nextTier}` : `▶ Thử lại Tầng ${nextTier}`) : r.result === 'win' && (nm || r.newDifficulty) ? `▶ Chơi tiếp ${esc(next.id)}` : r.result === 'win' ? `▶ Chơi lại ${esc(next.id)}` : `▶ Thử lại ${esc(next.id)}`;
     const ovf = this.overflowHtml();
     return `<div class="result ${r.result}">
       <h2>${title} <small style="color:${dn.color}">${esc(dn.name)}</small></h2>
@@ -792,7 +837,7 @@ class App {
     const q = (s) => v.querySelector(s);
     q('#v-modal').onclick = (e) => { if (e.target.id === 'v-modal') this.closeModal(); };
     v.querySelectorAll('[data-vm-close]').forEach((b) => (b.onclick = () => this.closeModal()));
-    if (q('#r-next')) q('#r-next').onclick = () => { this.villageModal = null; this.startRun(); if (this.state !== 'run') this.renderVillage(); };
+    if (q('#r-next')) q('#r-next').onclick = () => { this.villageModal = null; this.startRun(undefined, !!this.lastRunEndless); if (this.state !== 'run') this.renderVillage(); };
     // Túi tạm
     const ovfKeep = (i) => {
       const it = ch.overflow[i];

@@ -14,6 +14,28 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 
 // Dựng danh sách màn từ campaign.json: mỗi màn = màn gốc + thay đổi của chương + thay đổi riêng của màn.
 // Màn thứ i (đếm từ 0): máu quái ×(1 + hpStep)^i, sát thương ×(1 + dmgStep)^i.
+// chapter.spawnSplit: { monster: { newMonster: tỉ lệ } } chia trọng số của quái đó trong mọi giai đoạn.
+// chapter.eventSwap: { monster: monsterMới } đổi quái trong sự kiện (boss, trùm nhỏ, nhóm quái).
+// chapter.eventText: { loạiSựKiện: chữ } đổi chữ hiện ra (rút lui, cuồng nộ). chapter.extraEvents: sự kiện thêm.
+export function applyChapterOverrides(map, ch) {
+  if (ch.spawnSplit) {
+    for (const ph of map.phases || []) {
+      const w = {};
+      for (const [k, v] of Object.entries(ph.weights || {})) {
+        const split = ch.spawnSplit[k];
+        if (split) for (const [to, f] of Object.entries(split)) w[to] = (w[to] || 0) + v * f;
+        else w[k] = (w[k] || 0) + v;
+      }
+      ph.weights = w;
+    }
+  }
+  for (const ev of map.events || []) {
+    if (ch.eventSwap && ev.monster && ch.eventSwap[ev.monster]) ev.monster = ch.eventSwap[ev.monster];
+    if (ch.eventText && ch.eventText[ev.type] !== undefined && ev.text !== undefined) ev.text = ch.eventText[ev.type];
+  }
+  if (ch.extraEvents) map.events = [...(map.events || []), ...clone(ch.extraEvents)].sort((a, b) => a.t - b.t);
+}
+
 export function buildCampaign(campaign, templates) {
   const base = templates[campaign.base];
   const chapters = Object.fromEntries((campaign.chapters || []).map((c) => [c.id, c]));
@@ -28,6 +50,8 @@ export function buildCampaign(campaign, templates) {
       if (k === 'obstacles') map.obstacles = { ...map.obstacles, ...clone(v) };
       else if (k !== 'template') map[k] = clone(v);
     }
+    // Thay đổi riêng của chương: chia tỉ lệ sinh quái sang loại quái mới, đổi boss/trùm nhỏ, đổi chữ sự kiện, thêm sự kiện.
+    applyChapterOverrides(map, ch);
     map.index = i;
     map.chapterName = ch.name || '';
     // Máu quái +hpStep, sát thương +dmgStep mỗi màn (cộng dồn). "difficulty" giữ cho hiển thị = hệ số máu.

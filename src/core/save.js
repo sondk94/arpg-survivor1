@@ -2,7 +2,7 @@
 import { createCharacter, getClass } from './progression.js';
 import { upgradeLegacyItem, mergeRuneStacks } from './items.js';
 
-const FIELDS = ['uid', 'name', 'classId', 'level', 'xp', 'attrs', 'attrPoints', 'skillPoints', 'skills', 'slots', 'gold', 'inventory', 'equipment', 'runs', 'deaths', 'clears', 'mapDeaths', 'mapProgress', 'mapClears', 'diffProgress', 'records', 'shards', 'lootFilter', 'buyback', 'overflow'];
+const FIELDS = ['uid', 'name', 'classId', 'level', 'xp', 'attrs', 'attrPoints', 'skillPoints', 'skills', 'slots', 'gold', 'inventory', 'equipment', 'runs', 'deaths', 'clears', 'mapDeaths', 'mapProgress', 'mapClears', 'diffProgress', 'records', 'shards', 'lootFilter', 'buyback', 'overflow', 'endless', 'mutatorsOn'];
 
 function b64encode(str) {
   const bytes = new TextEncoder().encode(str);
@@ -80,6 +80,9 @@ export function normalizeCharacter(raw, data) {
   const dp = {};
   for (const d of data.difficulties) if (d.id !== 'normal') dp[d.id] = Math.max(0, Math.min(data.mapOrder.length, Math.floor(num(ch.diffProgress?.[d.id], 0))));
   ch.diffProgress = dp;
+  const en = ch.endless && typeof ch.endless === 'object' ? ch.endless : {};
+  ch.endless = { best: Math.max(0, Math.floor(num(en.best, 0))), bestTime: Math.max(0, num(en.bestTime, 0)) };
+  ch.mutatorsOn = !!ch.mutatorsOn;
   ch.records = ch.records && typeof ch.records === 'object' ? Object.fromEntries(Object.entries(ch.records).filter(([, v]) => Number.isFinite(v) && v > 0)) : {};
   ch.shards = Math.max(0, Math.floor(num(ch.shards, 0)));
   ch.mapClears = ch.mapClears && typeof ch.mapClears === 'object' ? ch.mapClears : {};

@@ -71,7 +71,13 @@
     "guaranteedDrop": "hp",
     "baseTypes": [
       "zombie",
-      "bone_thrower"
+      "bone_thrower",
+      "wraith",
+      "bone_brute",
+      "ember_wolf",
+      "ash_imp",
+      "swamp_toad",
+      "mire_witch"
     ],
     "affixes": {
       "fire_enchanted": {
@@ -216,6 +222,571 @@
       "stormInterval": 3,
       "stormCount": 4,
       "stormSpread": 300
+    }
+  },
+  "wraith": {
+    "name": "Oan Hồn",
+    "ai": "ranged",
+    "hp": 14,
+    "damage": 5,
+    "damageType": "cold",
+    "speed": 70,
+    "xp": 9,
+    "radius": 12,
+    "flying": true,
+    "keepDistance": 280,
+    "attackInterval": 2.2,
+    "attackRange": 460,
+    "projectileSpeed": 250,
+    "projectileRadius": 7,
+    "shotCount": 3,
+    "shotSpread": 26,
+    "shotColor": "#8fd4ff",
+    "contactDamage": 2,
+    "color": "#9fd0ff",
+    "resist": {
+      "fire": 0,
+      "cold": 0,
+      "lightning": 0,
+      "poison": 0
+    }
+  },
+  "bone_brute": {
+    "name": "Xương Chiến Binh",
+    "ai": "charger",
+    "hp": 34,
+    "damage": 9,
+    "damageType": "physical",
+    "speed": 58,
+    "xp": 14,
+    "radius": 16,
+    "charge": {
+      "range": 300,
+      "minRange": 90,
+      "telegraph": 0.55,
+      "speed": 430,
+      "duration": 0.5,
+      "cooldown": 3.5,
+      "damageMult": 1.6
+    },
+    "color": "#cfc7a8",
+    "resist": {
+      "fire": 0,
+      "cold": 0,
+      "lightning": 0,
+      "poison": 0
+    }
+  },
+  "ember_wolf": {
+    "name": "Sói Than Hồng",
+    "ai": "charger",
+    "hp": 10,
+    "damage": 4,
+    "damageType": "physical",
+    "speed": 95,
+    "xp": 6,
+    "radius": 11,
+    "charge": {
+      "range": 260,
+      "minRange": 60,
+      "telegraph": 0.3,
+      "speed": 520,
+      "duration": 0.35,
+      "cooldown": 2.2,
+      "damageMult": 1.3
+    },
+    "color": "#e0642a",
+    "resist": {
+      "fire": 0,
+      "cold": 0,
+      "lightning": 0,
+      "poison": 0
+    }
+  },
+  "ash_imp": {
+    "name": "Tiểu Quỷ Tro",
+    "ai": "ranged",
+    "hp": 12,
+    "damage": 3,
+    "damageType": "fire",
+    "speed": 75,
+    "xp": 9,
+    "radius": 10,
+    "keepDistance": 230,
+    "attackInterval": 2.4,
+    "attackRange": 400,
+    "projectileSpeed": 280,
+    "projectileRadius": 6,
+    "shotCount": 2,
+    "shotSpread": 14,
+    "shotColor": "#ff8a3c",
+    "contactDamage": 2,
+    "color": "#c0502a",
+    "resist": {
+      "fire": 0,
+      "cold": 0,
+      "lightning": 0,
+      "poison": 0
+    }
+  },
+  "swamp_toad": {
+    "name": "Cóc Đầm Lầy",
+    "ai": "charger",
+    "hp": 22,
+    "damage": 5,
+    "damageType": "physical",
+    "speed": 45,
+    "xp": 11,
+    "radius": 14,
+    "charge": {
+      "range": 320,
+      "minRange": 100,
+      "telegraph": 0.5,
+      "speed": 380,
+      "duration": 0.55,
+      "cooldown": 3.5,
+      "damageMult": 1.3
+    },
+    "color": "#5f8f3a",
+    "resist": {
+      "fire": 0,
+      "cold": 0,
+      "lightning": 0,
+      "poison": 0
+    }
+  },
+  "mire_witch": {
+    "name": "Phù Thuỷ Đầm Lầy",
+    "ai": "ranged",
+    "hp": 18,
+    "damage": 5,
+    "damageType": "poison",
+    "speed": 55,
+    "xp": 14,
+    "radius": 12,
+    "keepDistance": 300,
+    "attackInterval": 3.0,
+    "attackRange": 480,
+    "projectileSpeed": 210,
+    "projectileRadius": 8,
+    "shotCount": 1,
+    "shotColor": "#7fe05a",
+    "contactDamage": 2,
+    "pool": {
+      "radius": 45,
+      "duration": 4,
+      "dps": 6,
+      "tick": 0.5,
+      "delay": 0.9
+    },
+    "color": "#6a4a8a",
+    "resist": {
+      "fire": 0,
+      "cold": 0,
+      "lightning": 0,
+      "poison": 0
+    }
+  },
+  "bone_king": {
+    "name": "Vua Xương Bất Tử",
+    "ai": "boss",
+    "look": "bone_king",
+    "hp": 2800,
+    "damage": 34,
+    "damageType": "physical",
+    "speed": 62,
+    "xp": 900,
+    "radius": 46,
+    "color": "#d8d0b4",
+    "attackInterval": 2.0,
+    "enrageDmgMult": 2,
+    "resist": {
+      "fire": 0,
+      "cold": 0,
+      "lightning": 0,
+      "poison": 0
+    },
+    "kit": {
+      "order": [
+        "ring",
+        "tombs",
+        "charge",
+        "summon",
+        "slam"
+      ],
+      "moves": {
+        "ring": {
+          "type": "ring",
+          "name": "Bão Xương",
+          "cast": 0.7,
+          "count": 14,
+          "waves": 2,
+          "waveGap": 0.5,
+          "rotateDeg": 12,
+          "speed": 230,
+          "radius": 7,
+          "range": 560,
+          "damage": 22,
+          "element": "physical",
+          "color": "#e6dfc8"
+        },
+        "tombs": {
+          "type": "rain",
+          "name": "Bia Mộ Đổ",
+          "cast": 0.6,
+          "center": "player",
+          "count": 6,
+          "spread": 150,
+          "radius": 55,
+          "delay": 0.9,
+          "stagger": 0.12,
+          "damage": 40,
+          "element": "physical",
+          "color": "#a0a0a8"
+        },
+        "charge": {
+          "type": "charge",
+          "name": "Xung Phong",
+          "telegraph": 0.9,
+          "speed": 700,
+          "damage": 65,
+          "recover": 0.6
+        },
+        "summon": {
+          "type": "summon",
+          "name": "Gọi Hộ Vệ",
+          "cast": 0.8,
+          "monsters": [
+            "bone_thrower",
+            "bone_thrower",
+            "bone_brute"
+          ],
+          "radius": 70,
+          "minRoom": 8
+        },
+        "slam": {
+          "type": "slam",
+          "name": "Đập Nền",
+          "cast": 0.9,
+          "radius": 200,
+          "delay": 0.9,
+          "damage": 55,
+          "element": "physical",
+          "knockback": 140,
+          "color": "#c8a070"
+        }
+      },
+      "phases": [
+        {
+          "hpPct": 0.5,
+          "speedMult": 1.25,
+          "atkMult": 0.8,
+          "banner": "Vua Xương nổi giận!",
+          "mod": {
+            "ring": {
+              "waves": 3
+            }
+          }
+        },
+        {
+          "hpPct": 0.25,
+          "banner": "Vua Xương: Linh hồn giải phóng!",
+          "periodic": {
+            "interval": 4,
+            "move": {
+              "type": "rain",
+              "name": "Linh Hồn Oán Hận",
+              "center": "boss",
+              "count": 5,
+              "spread": 260,
+              "radius": 50,
+              "delay": 0.9,
+              "stagger": 0.15,
+              "damage": 32,
+              "element": "cold",
+              "color": "#9fd8ff"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "ash_colossus": {
+    "name": "Cổ Thụ Tro Tàn",
+    "ai": "boss",
+    "look": "ash_colossus",
+    "hp": 3200,
+    "damage": 36,
+    "damageType": "physical",
+    "speed": 48,
+    "xp": 1000,
+    "radius": 50,
+    "color": "#5a3a24",
+    "attackInterval": 2.1,
+    "enrageDmgMult": 2,
+    "resist": {
+      "fire": 0,
+      "cold": 0,
+      "lightning": 0,
+      "poison": 0
+    },
+    "kit": {
+      "order": [
+        "roots",
+        "embers",
+        "fireRain",
+        "charge",
+        "stomp"
+      ],
+      "moves": {
+        "roots": {
+          "type": "line",
+          "name": "Rễ Trồi",
+          "cast": 0.6,
+          "count": 7,
+          "gap": 70,
+          "radius": 45,
+          "delay": 0.5,
+          "stagger": 0.1,
+          "damage": 30,
+          "element": "physical",
+          "color": "#8a6a3a"
+        },
+        "embers": {
+          "type": "ring",
+          "name": "Hạt Tro",
+          "cast": 0.7,
+          "count": 16,
+          "waves": 2,
+          "waveGap": 0.55,
+          "rotateDeg": 11,
+          "speed": 210,
+          "radius": 7,
+          "range": 540,
+          "damage": 16,
+          "element": "fire",
+          "color": "#ff8a3c"
+        },
+        "fireRain": {
+          "type": "rain",
+          "name": "Mưa Lửa",
+          "cast": 0.6,
+          "center": "player",
+          "count": 6,
+          "spread": 220,
+          "radius": 60,
+          "delay": 0.9,
+          "stagger": 0.12,
+          "damage": 19,
+          "element": "fire",
+          "color": "#ff7a2a",
+          "leave": {
+            "duration": 4,
+            "dps": 7,
+            "tick": 0.5
+          }
+        },
+        "charge": {
+          "type": "charge",
+          "name": "Húc Đổ",
+          "telegraph": 1.0,
+          "speed": 620,
+          "damage": 50,
+          "recover": 0.7
+        },
+        "stomp": {
+          "type": "slam",
+          "name": "Giậm Rễ",
+          "cast": 0.9,
+          "radius": 220,
+          "delay": 1.0,
+          "damage": 46,
+          "element": "physical",
+          "knockback": 160,
+          "color": "#a8743a"
+        }
+      },
+      "phases": [
+        {
+          "hpPct": 0.5,
+          "speedMult": 1.3,
+          "atkMult": 0.8,
+          "banner": "Cổ Thụ bùng cháy!",
+          "mod": {
+            "embers": {
+              "waves": 3
+            },
+            "roots": {
+              "count": 9
+            }
+          }
+        },
+        {
+          "hpPct": 0.25,
+          "banner": "Cổ Thụ: Biển lửa!",
+          "periodic": {
+            "interval": 5,
+            "move": {
+              "type": "ring",
+              "name": "Biển Lửa",
+              "count": 18,
+              "waves": 1,
+              "speed": 200,
+              "radius": 7,
+              "range": 520,
+              "damage": 20,
+              "element": "fire",
+              "color": "#ff8a3c"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "abyss_maw": {
+    "name": "Thuỷ Quái Vực Sâu",
+    "ai": "boss",
+    "look": "abyss_maw",
+    "hp": 3600,
+    "damage": 38,
+    "damageType": "physical",
+    "speed": 56,
+    "xp": 1100,
+    "radius": 48,
+    "color": "#2a6a74",
+    "attackInterval": 1.9,
+    "enrageDmgMult": 2,
+    "resist": {
+      "fire": 0,
+      "cold": 0,
+      "lightning": 0,
+      "poison": 0
+    },
+    "kit": {
+      "order": [
+        "tentacles",
+        "venom",
+        "tide",
+        "charge",
+        "summon"
+      ],
+      "moves": {
+        "tentacles": {
+          "type": "rain",
+          "name": "Xúc Tu",
+          "cast": 0.6,
+          "center": "player",
+          "count": 6,
+          "spread": 220,
+          "radius": 44,
+          "delay": 0.8,
+          "stagger": 0.1,
+          "damage": 26,
+          "element": "physical",
+          "color": "#3aa0a8"
+        },
+        "venom": {
+          "type": "fan",
+          "name": "Phun Độc",
+          "cast": 0.5,
+          "count": 6,
+          "spreadDeg": 80,
+          "volleys": 3,
+          "volleyGap": 0.3,
+          "speed": 250,
+          "radius": 8,
+          "range": 540,
+          "damage": 14,
+          "element": "poison",
+          "color": "#7fe05a"
+        },
+        "tide": {
+          "type": "wave",
+          "name": "Thuỷ Triều",
+          "telegraph": 0.9,
+          "maxRadius": 450,
+          "duration": 1.4,
+          "width": 42,
+          "gapDeg": 45,
+          "damage": 34,
+          "slowPct": 0.4,
+          "slowDur": 2,
+          "color": "#2a8f9a"
+        },
+        "charge": {
+          "type": "charge",
+          "name": "Lao Triều",
+          "telegraph": 0.8,
+          "speed": 760,
+          "damage": 55,
+          "recover": 0.6
+        },
+        "summon": {
+          "type": "summon",
+          "name": "Gọi Bầy Đầm",
+          "cast": 0.8,
+          "monsters": [
+            "swamp_toad",
+            "swamp_toad",
+            "mire_witch"
+          ],
+          "radius": 80,
+          "minRoom": 8
+        }
+      },
+      "phases": [
+        {
+          "hpPct": 0.5,
+          "speedMult": 1.25,
+          "atkMult": 0.8,
+          "banner": "Thuỷ Quái trồi lên!",
+          "periodic": {
+            "interval": 4.5,
+            "move": {
+              "type": "rain",
+              "name": "Giọt Độc",
+              "center": "boss",
+              "count": 5,
+              "spread": 240,
+              "radius": 48,
+              "delay": 0.9,
+              "stagger": 0.15,
+              "damage": 20,
+              "element": "poison",
+              "color": "#7fe05a",
+              "leave": {
+                "duration": 3,
+                "dps": 8,
+                "tick": 0.5
+              }
+            }
+          }
+        },
+        {
+          "hpPct": 0.25,
+          "banner": "Thuỷ Quái: Cơn bão vực sâu!",
+          "mod": {
+            "venom": {
+              "volleys": 4
+            }
+          },
+          "periodic": {
+            "interval": 5.5,
+            "move": {
+              "type": "ring",
+              "name": "Bão Vực Sâu",
+              "count": 16,
+              "waves": 1,
+              "speed": 220,
+              "radius": 7,
+              "range": 520,
+              "damage": 16,
+              "element": "poison",
+              "color": "#7fe05a"
+            }
+          }
+        }
+      ]
     }
   }
 }

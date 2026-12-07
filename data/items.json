@@ -193,7 +193,9 @@
       "chance": {
         "normal": 0,
         "nightmare": 0.01,
-        "hell": 0.03
+        "hell": 0.03,
+        "abyss": 0.06,
+        "endless": 0.08
       },
       "minLevel": 60,
       "ownClass": 0.7,
@@ -3472,7 +3474,9 @@
         },
         "5": {
           "id": "spiritWolf",
-          "desc": "Thú Linh Hồn: mỗi 25 giây gọi một Sói Linh Hồn khổng lồ trong 12 giây, khiêu khích quái, cắn lan vùng rộng, sát thương bằng 300% sói đầu đàn",
+          "desc": "Thú Linh Hồn: gọi ngay một Sói Linh Hồn khổng lồ, tồn tại đến khi chết (chết thì 15 giây sau gọi lại), khiêu khích quái, cắn lan vùng rộng, sát thương bằng 300% sói đầu đàn",
+          "persistent": true,
+          "respawn": 15,
           "interval": 25,
           "duration": 12,
           "dmgMult": 3,

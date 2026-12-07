@@ -128,9 +128,138 @@ function paintBat(ctx, r, ph) {
   limb(ctx, 0.12 * r, 0.6 * r, 0.16 * r, 0.85 * r, 0.08 * r, '#3e2a5e');
 }
 
-const PAINTERS = { zombie: paintZombie, bone_thrower: paintSkeleton, bat: paintBat };
+// ---------- Quái mới của chương 2–4 ----------
+// Oan Hồn (bay): áo choàng ma trôi, đuôi uốn lượn.
+function paintWraith(ctx, r, ph) {
+  const w = Math.sin(ph * TAU);
+  ctx.save();
+  ctx.globalAlpha = 0.92;
+  ctx.fillStyle = '#7fb4e6';
+  ctx.beginPath();
+  ctx.moveTo(0.1 * r, -0.2 * r);
+  ctx.bezierCurveTo(0.7 * r, -0.1 * r, 0.5 * r, 0.6 * r, -0.3 * r, 0.7 * r + w * 0.1 * r);
+  ctx.bezierCurveTo(-0.9 * r, 0.7 * r + w * 0.2 * r, -1.3 * r, 0.5 * r + w * 0.25 * r, -1.5 * r, 0.9 * r - w * 0.2 * r);
+  ctx.bezierCurveTo(-1.0 * r, 0.1 * r, -0.7 * r, -0.4 * r, -0.2 * r, -0.5 * r);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#bfe3ff';
+  ctx.beginPath(); ctx.arc(0.25 * r, -0.55 * r, 0.42 * r, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#12304a';
+  ctx.beginPath(); ctx.ellipse(0.36 * r, -0.58 * r, 0.09 * r, 0.14 * r, 0, 0, TAU); ctx.ellipse(0.12 * r, -0.58 * r, 0.08 * r, 0.13 * r, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0.26 * r, -0.3 * r, 0.1 * r, 0.07 * r, 0, 0, TAU); ctx.fill();
+  limb(ctx, 0.35 * r, -0.05 * r, 0.95 * r, -0.15 * r + w * 0.08 * r, 0.1 * r, '#9fd0ff');
+  ctx.restore();
+}
+
+// Xương Chiến Binh: bộ xương to, giáp ngực và chùy gai.
+function paintBrute(ctx, r, ph) {
+  paintSkeleton(ctx, r, ph);
+  const s = Math.sin(ph * TAU);
+  ctx.fillStyle = '#5a5f66';
+  ctx.beginPath(); ctx.roundRect(-0.3 * r, -0.55 * r, 0.62 * r, 0.6 * r, 0.1 * r); ctx.fill();
+  ctx.fillStyle = '#8a9099';
+  ctx.beginPath(); ctx.arc(0.28 * r, -0.6 * r, 0.2 * r, Math.PI, TAU); ctx.fill(); // giáp vai
+  const cx = 0.65 * r, cy = -0.1 * r - s * 0.1 * r;
+  limb(ctx, cx, cy, cx + 0.55 * r, cy - 0.75 * r, 0.14 * r, '#6b4a2a');
+  ctx.fillStyle = '#7d7d86';
+  ctx.beginPath(); ctx.arc(cx + 0.6 * r, cy - 0.85 * r, 0.3 * r, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#c9c9d2';
+  for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; ctx.beginPath(); ctx.arc(cx + 0.6 * r + Math.cos(a) * 0.3 * r, cy - 0.85 * r + Math.sin(a) * 0.3 * r, 0.07 * r, 0, TAU); ctx.fill(); }
+}
+
+// Sói Than Hồng: thân thấp, lông cháy đỏ cam, đuôi lửa.
+function paintEmberWolf(ctx, r, ph) {
+  const a = ph * TAU, s = Math.sin(a);
+  const fur = '#c9531f', dark = '#7a2e12';
+  for (const [x, off] of [[-0.55, 0.5], [-0.25, 0], [0.3, 0.5], [0.6, 0]]) {
+    const sw = Math.sin(a + off * TAU) * 0.6;
+    limb(ctx, x * r, 0.25 * r, x * r + sw * 0.3 * r, 0.85 * r, 0.16 * r, dark);
+  }
+  ctx.fillStyle = fur;
+  ctx.beginPath(); ctx.ellipse(0, 0.1 * r, 0.95 * r, 0.5 * r, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#ffb347';
+  ctx.beginPath(); ctx.ellipse(-0.1 * r, -0.05 * r, 0.55 * r, 0.22 * r, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = fur;
+  ctx.beginPath(); ctx.ellipse(0.95 * r, -0.1 * r, 0.42 * r, 0.3 * r, 0.2, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0.85 * r, -0.3 * r); ctx.lineTo(0.95 * r, -0.62 * r); ctx.lineTo(1.1 * r, -0.28 * r); ctx.fill();
+  ctx.fillStyle = '#ffe9a0';
+  ctx.beginPath(); ctx.arc(1.08 * r, -0.17 * r, 0.07 * r, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#ff8a2a';
+  ctx.beginPath(); ctx.moveTo(-0.9 * r, 0); ctx.quadraticCurveTo(-1.5 * r, -0.4 * r + s * 0.2 * r, -1.35 * r, -0.9 * r); ctx.quadraticCurveTo(-1.0 * r, -0.4 * r, -0.9 * r, 0.2 * r); ctx.fill();
+}
+
+// Tiểu Quỷ Tro: quỷ nhỏ có sừng, cầm cầu lửa.
+function paintAshImp(ctx, r, ph) {
+  const a = ph * TAU, s = Math.sin(a), bob = -Math.abs(Math.cos(a)) * 0.06 * r;
+  leg(ctx, -0.1 * r, 0.3 * r + bob, 0.7 * r, -s * 0.5, 0.16 * r, '#4a2418', '#2a140c');
+  leg(ctx, 0.1 * r, 0.3 * r + bob, 0.7 * r, s * 0.5, 0.16 * r, '#5a2c1c', '#2a140c');
+  ctx.fillStyle = '#8a3a22';
+  ctx.beginPath(); ctx.ellipse(0, -0.1 * r + bob, 0.45 * r, 0.6 * r, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#a84a2a';
+  ctx.beginPath(); ctx.arc(0.15 * r, -0.85 * r + bob, 0.4 * r, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#2a1410';
+  ctx.beginPath(); ctx.moveTo(-0.05 * r, -1.1 * r + bob); ctx.lineTo(-0.15 * r, -1.55 * r + bob); ctx.lineTo(0.12 * r, -1.15 * r + bob); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0.3 * r, -1.1 * r + bob); ctx.lineTo(0.45 * r, -1.5 * r + bob); ctx.lineTo(0.5 * r, -1.05 * r + bob); ctx.fill();
+  ctx.fillStyle = '#ffd25a';
+  ctx.beginPath(); ctx.arc(0.3 * r, -0.88 * r + bob, 0.07 * r, 0, TAU); ctx.arc(0.08 * r, -0.88 * r + bob, 0.06 * r, 0, TAU); ctx.fill();
+  limb(ctx, 0.2 * r, -0.3 * r + bob, 0.85 * r, -0.55 * r + bob + s * 0.05 * r, 0.12 * r, '#8a3a22');
+  ctx.fillStyle = 'rgba(255,130,40,0.4)';
+  ctx.beginPath(); ctx.arc(0.95 * r, -0.6 * r + bob, 0.34 * r, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#ffb347';
+  ctx.beginPath(); ctx.arc(0.95 * r, -0.6 * r + bob, 0.18 * r, 0, TAU); ctx.fill();
+}
+
+// Cóc Đầm Lầy: thân tròn xanh rêu, mắt lồi, đốm độc.
+function paintToad(ctx, r, ph) {
+  const a = ph * TAU, s = Math.sin(a), sq = 1 + Math.abs(s) * 0.06;
+  ctx.fillStyle = '#3d5f26';
+  limb(ctx, -0.6 * r, 0.35 * r, -0.95 * r, 0.8 * r, 0.3 * r, '#3d5f26');
+  limb(ctx, 0.5 * r, 0.4 * r, 0.9 * r, 0.8 * r, 0.22 * r, '#3d5f26');
+  ctx.fillStyle = '#6f9a3c';
+  ctx.beginPath(); ctx.ellipse(0, 0.05 * r, 1.0 * r, 0.7 * r * sq, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#b8d46a';
+  ctx.beginPath(); ctx.ellipse(0.1 * r, 0.3 * r, 0.7 * r, 0.3 * r, 0, 0, Math.PI); ctx.fill();
+  ctx.fillStyle = '#4a7226';
+  for (const [x, y] of [[-0.5, -0.2], [-0.15, -0.4], [0.25, -0.25], [-0.3, 0.1]]) { ctx.beginPath(); ctx.arc(x * r, y * r, 0.1 * r, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = '#e8f0a0';
+  ctx.beginPath(); ctx.arc(0.5 * r, -0.55 * r, 0.22 * r, 0, TAU); ctx.arc(0.1 * r, -0.6 * r, 0.2 * r, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#16200c';
+  ctx.beginPath(); ctx.arc(0.57 * r, -0.55 * r, 0.1 * r, 0, TAU); ctx.arc(0.17 * r, -0.6 * r, 0.09 * r, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#16200c'; ctx.lineWidth = 0.06 * r;
+  ctx.beginPath(); ctx.moveTo(0.2 * r, 0.05 * r); ctx.quadraticCurveTo(0.7 * r, 0.25 * r, 0.95 * r, 0.0); ctx.stroke();
+}
+
+// Phù Thuỷ Đầm Lầy: áo choàng tím, mũ nhọn, gậy cầu độc.
+function paintMireWitch(ctx, r, ph) {
+  const a = ph * TAU, s = Math.sin(a), bob = -Math.abs(Math.cos(a)) * 0.04 * r;
+  ctx.fillStyle = '#4a3466';
+  ctx.beginPath();
+  ctx.moveTo(-0.5 * r, 0.75 * r + bob + s * 0.04 * r); ctx.lineTo(-0.3 * r, -0.5 * r + bob); ctx.lineTo(0.35 * r, -0.5 * r + bob); ctx.lineTo(0.55 * r, 0.75 * r + bob - s * 0.04 * r);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#6a4a8a';
+  ctx.beginPath(); ctx.moveTo(-0.1 * r, -0.4 * r + bob); ctx.lineTo(0.1 * r, 0.7 * r + bob); ctx.lineTo(0.3 * r, -0.4 * r + bob); ctx.fill();
+  ctx.fillStyle = '#9fb873';
+  ctx.beginPath(); ctx.arc(0.1 * r, -0.72 * r + bob, 0.3 * r, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#2a1f3d';
+  ctx.beginPath(); ctx.ellipse(0.05 * r, -0.92 * r + bob, 0.55 * r, 0.1 * r, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-0.22 * r, -0.95 * r + bob); ctx.lineTo(0.15 * r, -1.7 * r + bob); ctx.lineTo(0.32 * r, -0.95 * r + bob); ctx.fill();
+  ctx.fillStyle = '#9dff6a';
+  ctx.beginPath(); ctx.arc(0.22 * r, -0.74 * r + bob, 0.06 * r, 0, TAU); ctx.arc(0.0 * r, -0.74 * r + bob, 0.05 * r, 0, TAU); ctx.fill();
+  limb(ctx, 0.9 * r, 0.7 * r, 0.95 * r, -0.7 * r, 0.09 * r, '#6b4a2a');
+  limb(ctx, 0.3 * r, -0.2 * r + bob, 0.9 * r, -0.2 * r + bob, 0.11 * r, '#4a3466');
+  ctx.fillStyle = 'rgba(127,224,90,0.4)';
+  ctx.beginPath(); ctx.arc(0.95 * r, -0.8 * r, 0.3 * r, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#7fe05a';
+  ctx.beginPath(); ctx.arc(0.95 * r, -0.8 * r, 0.15 * r, 0, TAU); ctx.fill();
+}
+
+const PAINTERS = { zombie: paintZombie, bone_thrower: paintSkeleton, bat: paintBat, wraith: paintWraith, bone_brute: paintBrute, ember_wolf: paintEmberWolf, ash_imp: paintAshImp, swamp_toad: paintToad, mire_witch: paintMireWitch };
 // Khung bao của từng loại (theo bán kính r, tâm = tâm va chạm): [trái, trên, phải, dưới]
-const BOUNDS = { zombie: [-1.25, -1.45, 1.35, 1.35], bone_thrower: [-1.05, -1.5, 1.05, 1.4], bat: [-1.85, -1.3, 1.85, 1.1] };
+const BOUNDS = {
+  zombie: [-1.25, -1.45, 1.35, 1.35], bone_thrower: [-1.05, -1.5, 1.05, 1.4], bat: [-1.85, -1.3, 1.85, 1.1],
+  wraith: [-1.6, -1.15, 1.2, 1.1], bone_brute: [-1.05, -1.5, 1.75, 1.4], ember_wolf: [-1.6, -1.0, 1.6, 1.0],
+  ash_imp: [-1.0, -1.6, 1.4, 1.1], swamp_toad: [-1.3, -1.0, 1.3, 1.0], mire_witch: [-1.0, -1.8, 1.4, 1.0],
+};
 const TINTS = { normal: null, hit: 'rgba(255,255,255,0.75)', frozen: 'rgba(190,235,255,0.7)', slow: 'rgba(120,200,255,0.35)' };
 
 // Bộ sprite vẽ sẵn đúng kích thước điểm ảnh trên màn hình (pxPerUnit = tỉ lệ phóng × devicePixelRatio),
@@ -367,6 +496,132 @@ export function drawSwampLord(ctx, e, face, phase, opts = {}) {
   ctx.beginPath(); ctx.ellipse(0.55 * r, -0.18 * r + bob, 0.22 * r, 0.08 * r + Math.abs(s) * 0.05 * r, 0, 0, TAU); ctx.fill();
   ctx.restore();
 }
+
+// ---------- Boss chương 2–4 (vẽ trực tiếp mỗi khung hình) ----------
+// Vua Xương Bất Tử: bộ xương khổng lồ đội vương miện, cầm trượng xương.
+export function drawBoneKing(ctx, e, face, phase, opts = {}) {
+  const r = e.r, a = phase * TAU, s = Math.sin(a), c = Math.cos(a);
+  const bob = -Math.abs(c) * 0.04 * r;
+  const bone = opts.tint || '#e2dac0', shade = opts.tint || '#b3aa8c', dark = '#1b1714';
+  ctx.save();
+  ctx.translate(e.x, e.y);
+  if (face < 0) ctx.scale(-1, 1);
+  leg(ctx, -0.25 * r, 0.4 * r + bob, 0.95 * r, -s * 0.4, 0.2 * r, shade, shade);
+  // áo choàng rách
+  ctx.fillStyle = opts.tint || '#4a2a5a';
+  ctx.beginPath();
+  ctx.moveTo(-0.7 * r, -0.6 * r + bob); ctx.lineTo(-1.1 * r, 0.8 * r + bob + s * 0.05 * r); ctx.lineTo(-0.7 * r, 0.65 * r + bob); ctx.lineTo(-0.45 * r, 0.9 * r + bob); ctx.lineTo(-0.2 * r, 0.5 * r + bob); ctx.lineTo(0.1 * r, -0.6 * r + bob);
+  ctx.closePath(); ctx.fill();
+  // xương sườn
+  limb(ctx, 0, 0.35 * r + bob, 0.05 * r, -0.7 * r + bob, 0.16 * r, bone);
+  ctx.strokeStyle = bone; ctx.lineWidth = 0.1 * r;
+  for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(0.04 * r, (-0.55 + i * 0.22) * r + bob, 0.5 * r, 0.12 * r, 0, 0, Math.PI); ctx.stroke(); }
+  ctx.fillStyle = bone;
+  ctx.beginPath(); ctx.ellipse(0, 0.38 * r + bob, 0.34 * r, 0.12 * r, 0, 0, TAU); ctx.fill();
+  leg(ctx, 0.2 * r, 0.4 * r + bob, 0.95 * r, s * 0.4, 0.2 * r, bone, bone);
+  // trượng
+  limb(ctx, 0.75 * r, 0.7 * r, 0.95 * r, -1.2 * r + bob, 0.1 * r, '#7a5a35');
+  ctx.fillStyle = opts.enraged ? '#ff4040' : '#8fd8ff';
+  ctx.beginPath(); ctx.arc(0.95 * r, -1.3 * r + bob, 0.22 * r, 0, TAU); ctx.fill();
+  limb(ctx, 0.2 * r, -0.35 * r + bob, 0.78 * r, -0.1 * r + bob - s * 0.08 * r, 0.14 * r, bone);
+  // sọ + vương miện
+  ctx.fillStyle = bone;
+  ctx.beginPath(); ctx.arc(0.18 * r, -0.98 * r + bob, 0.42 * r, 0, TAU); ctx.fill();
+  ctx.fillRect(0.0, -0.68 * r + bob, 0.42 * r, 0.2 * r);
+  ctx.fillStyle = dark;
+  ctx.beginPath(); ctx.arc(0.34 * r, -1.0 * r + bob, 0.11 * r, 0, TAU); ctx.arc(0.04 * r, -1.0 * r + bob, 0.1 * r, 0, TAU); ctx.fill();
+  ctx.fillStyle = opts.enraged ? '#ff3030' : '#7fd8ff';
+  ctx.beginPath(); ctx.arc(0.34 * r, -1.0 * r + bob, 0.04 * r, 0, TAU); ctx.arc(0.04 * r, -1.0 * r + bob, 0.04 * r, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#d4a93a';
+  ctx.beginPath();
+  ctx.moveTo(-0.18 * r, -1.28 * r + bob); ctx.lineTo(-0.12 * r, -1.62 * r + bob); ctx.lineTo(0.0, -1.38 * r + bob); ctx.lineTo(0.18 * r, -1.7 * r + bob); ctx.lineTo(0.34 * r, -1.38 * r + bob); ctx.lineTo(0.5 * r, -1.62 * r + bob); ctx.lineTo(0.54 * r, -1.28 * r + bob);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+// Cổ Thụ Tro Tàn: cây cổ thụ cháy dở có mặt và hai cánh tay cành, rễ làm chân.
+export function drawAshColossus(ctx, e, face, phase, opts = {}) {
+  const r = e.r, a = phase * TAU, s = Math.sin(a), c = Math.cos(a);
+  const bob = -Math.abs(c) * 0.03 * r;
+  const bark = opts.tint || '#4a3022', dark = opts.tint || '#2c1c12', ember = opts.enraged ? '#ff4a1a' : '#ff8a2a';
+  ctx.save();
+  ctx.translate(e.x, e.y);
+  if (face < 0) ctx.scale(-1, 1);
+  // rễ làm chân
+  for (const [lx, off] of [[-0.6, 0], [-0.2, 0.5], [0.25, 0.25], [0.65, 0.75]]) {
+    const sw = Math.sin(a + off * TAU) * 0.3;
+    leg(ctx, lx * r, 0.45 * r + bob, 0.7 * r, sw, 0.2 * r, dark, '#1a0f08');
+  }
+  // thân cây
+  ctx.fillStyle = bark;
+  ctx.beginPath();
+  ctx.moveTo(-0.8 * r, 0.55 * r + bob);
+  ctx.bezierCurveTo(-0.95 * r, -0.4 * r + bob, -0.6 * r, -1.0 * r + bob, -0.2 * r, -1.2 * r + bob);
+  ctx.lineTo(0.35 * r, -1.2 * r + bob);
+  ctx.bezierCurveTo(0.8 * r, -0.9 * r + bob, 0.95 * r, -0.2 * r + bob, 0.85 * r, 0.55 * r + bob);
+  ctx.quadraticCurveTo(0, 0.8 * r + bob, -0.8 * r, 0.55 * r + bob);
+  ctx.fill();
+  ctx.strokeStyle = dark; ctx.lineWidth = 0.05 * r;
+  for (let i = 0; i < 5; i++) { const x = (-0.55 + i * 0.28) * r; ctx.beginPath(); ctx.moveTo(x, -0.9 * r + bob); ctx.quadraticCurveTo(x + 0.08 * r, -0.2 * r + bob, x - 0.04 * r, 0.5 * r + bob); ctx.stroke(); }
+  // tán lá cháy: cành khô + lửa trên đỉnh
+  ctx.strokeStyle = dark; ctx.lineWidth = 0.1 * r; ctx.lineCap = 'round';
+  for (const [dx, dy] of [[-0.5, -1.7], [-0.1, -1.95], [0.3, -1.8], [0.65, -1.55]]) { ctx.beginPath(); ctx.moveTo(dx * 0.4 * r, -1.15 * r + bob); ctx.lineTo(dx * r, dy * r + bob); ctx.stroke(); }
+  ctx.fillStyle = 'rgba(255,120,30,0.55)';
+  for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse((-0.45 + i * 0.35) * r, (-1.75 - (i % 2) * 0.12) * r + bob + s * 0.03 * r, 0.16 * r, 0.3 * r, 0, 0, TAU); ctx.fill(); }
+  // cánh tay cành
+  const arm = (y, k) => { limb(ctx, 0.6 * r, y + bob, 1.3 * r, y + 0.2 * r + bob + k * s * 0.12 * r, 0.22 * r, dark); limb(ctx, 1.3 * r, y + 0.2 * r + bob, 1.55 * r, y + 0.05 * r + bob, 0.1 * r, dark); limb(ctx, 1.3 * r, y + 0.2 * r + bob, 1.55 * r, y + 0.4 * r + bob, 0.1 * r, dark); };
+  arm(-0.45 * r, 1); arm(0.0, -1);
+  // mặt cháy sáng
+  ctx.fillStyle = ember;
+  ctx.beginPath(); ctx.ellipse(0.28 * r, -0.62 * r + bob, 0.13 * r, 0.1 * r, 0, 0, TAU); ctx.ellipse(-0.1 * r, -0.62 * r + bob, 0.12 * r, 0.09 * r, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#1a0f08';
+  ctx.beginPath(); ctx.ellipse(0.12 * r, -0.2 * r + bob, 0.28 * r, 0.1 * r + Math.abs(s) * 0.05 * r, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = ember;
+  ctx.fillRect(0.0, -0.22 * r + bob, 0.05 * r, 0.1 * r); ctx.fillRect(0.2 * r, -0.22 * r + bob, 0.05 * r, 0.1 * r);
+  ctx.restore();
+}
+
+// Thuỷ Quái Vực Sâu: thân xanh thẫm, miệng đầy răng, xúc tu uốn quanh.
+export function drawAbyssMaw(ctx, e, face, phase, opts = {}) {
+  const r = e.r, a = phase * TAU, s = Math.sin(a), c = Math.cos(a);
+  const bob = -Math.abs(c) * 0.03 * r;
+  const body = opts.tint || '#1f5a66', dark = opts.tint || '#103a44', light = opts.tint || '#3aa0a8';
+  ctx.save();
+  ctx.translate(e.x, e.y);
+  if (face < 0) ctx.scale(-1, 1);
+  ctx.lineCap = 'round';
+  // xúc tu
+  for (let i = 0; i < 6; i++) {
+    const bx = (-0.8 + i * 0.32) * r, ph = a + i * 1.1;
+    ctx.strokeStyle = i % 2 ? dark : body; ctx.lineWidth = 0.2 * r;
+    ctx.beginPath(); ctx.moveTo(bx, 0.3 * r + bob);
+    ctx.quadraticCurveTo(bx + Math.sin(ph) * 0.35 * r, 0.85 * r, bx + Math.sin(ph + 1) * 0.5 * r, 1.15 * r);
+    ctx.stroke();
+  }
+  // thân
+  ctx.fillStyle = body;
+  ctx.beginPath(); ctx.ellipse(0, -0.1 * r + bob, 1.05 * r, 0.9 * r, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = light;
+  for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.arc((-0.7 + i * 0.23) * r, (-0.75 + (i % 3) * 0.12) * r + bob, 0.07 * r, 0, TAU); ctx.fill(); }
+  // vây lưng
+  ctx.fillStyle = dark;
+  ctx.beginPath(); ctx.moveTo(-0.4 * r, -0.9 * r + bob); ctx.lineTo(-0.1 * r, -1.55 * r + bob); ctx.lineTo(0.1 * r, -0.95 * r + bob); ctx.lineTo(0.35 * r, -1.4 * r + bob); ctx.lineTo(0.55 * r, -0.85 * r + bob); ctx.closePath(); ctx.fill();
+  // miệng và răng
+  const gape = 0.1 * r + Math.abs(s) * 0.07 * r;
+  ctx.fillStyle = '#0a1c22';
+  ctx.beginPath(); ctx.ellipse(0.45 * r, 0.05 * r + bob, 0.5 * r, gape + 0.12 * r, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#e8e4d0';
+  for (let i = 0; i < 5; i++) { const x = (0.1 + i * 0.18) * r; ctx.beginPath(); ctx.moveTo(x, 0.05 * r - gape + bob); ctx.lineTo(x + 0.06 * r, 0.05 * r + bob); ctx.lineTo(x - 0.06 * r, 0.05 * r + bob); ctx.fill(); }
+  // mắt
+  ctx.fillStyle = opts.enraged ? '#ff3030' : '#d8ff5a';
+  ctx.beginPath(); ctx.arc(0.4 * r, -0.55 * r + bob, 0.14 * r, 0, TAU); ctx.arc(0.7 * r, -0.4 * r + bob, 0.11 * r, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#10261c';
+  ctx.beginPath(); ctx.arc(0.43 * r, -0.55 * r + bob, 0.06 * r, 0, TAU); ctx.arc(0.72 * r, -0.4 * r + bob, 0.05 * r, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+// Chọn hình vẽ theo def.look của boss.
+export const KIT_BOSS_PAINTERS = { bone_king: drawBoneKing, ash_colossus: drawAshColossus, abyss_maw: drawAbyssMaw };
 
 // ---------- Chiến Binh: giáp, mũ sừng, kiếm lớn; vung kiếm khi chém ----------
 export function drawWarrior(ctx, x, y, r, face, phase, moving, opts = {}) {

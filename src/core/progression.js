@@ -113,6 +113,8 @@ export function createCharacter(data, classId = data.classList[0].id, name = '')
     lootFilter: { normal: 'pick', magicMinLevel: 0, makeRoom: false }, // bộ lọc nhặt đồ
     buyback: [], // 10 món vừa bán gần nhất (mua lại được)
     overflow: [], // túi tạm: đồ từ rương thưởng khi kho đầy
+    endless: { best: 0, bestTime: 0 }, // Vô Tận: tầng cao nhất đã hạ boss
+    mutatorsOn: false, // bật biến thể ngẫu nhiên cho lượt chơi thường
   };
   applyStartSkills(ch, data);
   return ch;
@@ -374,6 +376,15 @@ export function clearKey(diff, mapId) {
 // Ác mộng mở khi qua hết 20 màn Bình thường; Địa ngục mở khi qua hết Ác mộng.
 export function unlockedDifficulties(ch, data) {
   return data.difficulties.filter((d) => !d.unlockAfter || progressOf(ch, d.unlockAfter) >= data.mapOrder.length).map((d) => d.id);
+}
+
+// Vô Tận mở khi qua hết 20 màn của độ khó endless.base (Vực Thẳm).
+export function endlessUnlocked(ch, data) {
+  const E = data.config.endless;
+  return !!E && progressOf(ch, E.base) >= data.mapOrder.length;
+}
+export function endlessBest(ch) {
+  return ch.endless?.best || 0;
 }
 
 // Các màn đã mở ở một độ khó: màn đầu luôn mở, hạ boss màn i thì mở màn i+1.

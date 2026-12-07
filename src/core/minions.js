@@ -401,7 +401,7 @@ export const MinionMixin = {
     m.dmgScale = sp.dmgMult;
     m.taunt = sp.taunt;
     m.cleave = sp.cleave;
-    m.ttl = sp.duration;
+    if (!sp.persistent) m.ttl = sp.duration; // persistent: sống đến khi hết máu
     this.addFx({ kind: 'nova', x: m.x, y: m.y, dur: 0.6, r: 90, color: '#9fd8ff' });
     this.showBanner('Sói Linh Hồn xuất hiện!', 1.5);
     return m;
