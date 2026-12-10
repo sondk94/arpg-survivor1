@@ -30,7 +30,14 @@ export function powerFor(rarity, ilvl, baseReq, data) {
   const S = data.items.ilvlScaling;
   if (!S) return 1;
   const c = S[rarity] || S.default;
-  return 1 + Math.min(c.max, c.perLevel * Math.max(0, ilvl - baseReq));
+  return 1 + (c.bonus || 0) + Math.min(c.max, c.perLevel * Math.max(0, ilvl - baseReq));
+}
+
+// Giáp tăng riêng theo cấp đồ: 1 + perLevel × (cấp đồ − yêu cầu cấp gốc), tối đa 1 + max; Độc nhất / đồ bộ có hệ số thêm.
+export function armorPowerFor(rarity, ilvl, baseReq, data) {
+  const A = data.items.ilvlScaling?.armor;
+  if (!A) return 1;
+  return (1 + Math.min(A.max, A.perLevel * Math.max(0, ilvl - baseReq))) * (A.rarityMult?.[rarity] || 1);
 }
 
 // Nhân các chỉ số (trừ +cấp kỹ năng, giảm số đòn đóng băng, % hồi chiêu, % tốc chạy), làm tròn.
@@ -46,6 +53,8 @@ export function scaleStats(stats, mult, data) {
 function applyPower(item, baseStats, baseReq, data) {
   const mult = powerFor(item.rarity, item.ilvl, baseReq, data);
   item.stats = scaleStats(baseStats, mult, data);
+  // Giáp có đường tăng riêng (theo cấp đồ), lấy giá trị lớn hơn hệ số chung.
+  if (baseStats.armor) item.stats.armor = Math.round(baseStats.armor * Math.max(mult, armorPowerFor(item.rarity, item.ilvl, baseReq, data)));
   // Độc nhất / đồ bộ / SSR cấp cao: dòng +cấp kỹ năng sẵn có được cộng thêm (cấp đồ 60: +1, 90: +2).
   const sb = skillBonusFor(item.rarity, item.ilvl, data);
   if (sb) for (const k of Object.keys(item.stats)) if (isSkillStat(k)) item.stats[k] += sb;
@@ -60,8 +69,10 @@ export const isSkillStat = (k) => k === 'allSkills' || /^[a-z]+Skills$/.test(k);
 
 export function skillBonusFor(rarity, ilvl, data) {
   if (rarity !== 'unique' && rarity !== 'set' && rarity !== 'ssr') return 0;
+  const S = data.items.ilvlScaling;
   let b = 0;
-  for (const [lv, v] of data.items.ilvlScaling?.skillBonus || []) if (ilvl >= lv) b = v;
+  // Độc nhất có bảng riêng (mở sớm hơn, cao hơn đồ bộ).
+  for (const [lv, v] of (rarity === 'unique' && S?.uniqueSkillBonus) || S?.skillBonus || []) if (ilvl >= lv) b = v;
   return b;
 }
 
@@ -137,6 +148,38 @@ export function enhanceSetItem(it, rng, data, opts = {}) {
   return it;
 }
 
+// Đồ Độc nhất mạnh hơn đồ bộ: mỗi dòng +cấp kỹ năng sẵn có được cộng thêm (dòng cho mọi nhánh chỉ +1), đồ không có dòng
+// kỹ năng nào thì được +1 mọi kỹ năng, và đủ 6 dòng (35% có 7 dòng) — dòng phụ tăng theo bảng sức mạnh của Độc nhất.
+export function enhanceUniqueItem(it, rng, data) {
+  const I = data.items;
+  const C = I.uniqueLines;
+  if (!C || it.rarity !== 'unique' || it.uniqueV2) return it;
+  const skillKeys = Object.keys(it.stats).filter(isSkillStat);
+  for (const k of skillKeys) it.stats[k] += k === 'allSkills' ? C.allSkillsLevels : C.skillLevels;
+  if (!skillKeys.length) it.stats.allSkills = (it.stats.allSkills || 0) + C.allSkillsLevels;
+  const target = rng.next() < (C.maxChance || 0) ? C.maxLines : C.minLines;
+  const base = I.basesById[it.base];
+  const pool = affixPool(data, base, it.ilvl).filter((af) => !isSkillStat(af.stat));
+  const mult = powerFor('unique', it.ilvl, base.req, data);
+  while (Object.keys(it.stats).length < target && pool.length) {
+    const af = pool.splice(Math.floor(rng.next() * pool.length), 1)[0];
+    if (af.stat in it.stats) continue;
+    const { v } = rollAffix(rng, data, af, it.ilvl);
+    it.stats[af.stat] = Math.max(1, scaleStats({ [af.stat]: v }, mult, data)[af.stat]);
+  }
+  it.uniqueV2 = 1;
+  return it;
+}
+
+// Lớp nhân vật hợp với một món Độc nhất (theo dòng +kỹ năng nhánh); null = dùng được cho mọi lớp.
+function uniqueOwner(data, u) {
+  for (const k of Object.keys(u.stats)) {
+    const m = /^([a-z]+)Skills$/.exec(k);
+    if (m && k !== 'allSkills') { const o = treeOwner(data, m[1]); if (o) return o; }
+  }
+  return null;
+}
+
 // Hạt giống ổn định từ uid để nâng cấp đồ bộ cũ luôn ra cùng kết quả.
 function uidSeed(uid) {
   let h = 2166136261;
@@ -149,6 +192,7 @@ export function upgradeLegacyItem(it, data) {
   if (!it) return;
   if (it.power !== undefined) {
     if ((it.rarity === 'set' || it.rarity === 'ssr') && !it.setV2) enhanceSetItem(it, new RNG(uidSeed(it.uid)), data);
+    if (it.rarity === 'unique' && !it.uniqueV2) enhanceUniqueItem(it, new RNG(uidSeed(it.uid)), data);
     return;
   }
   const I = data.items;
@@ -159,6 +203,7 @@ export function upgradeLegacyItem(it, data) {
   it.req = { ...it.req, level: def.req };
   applyPower(it, def.stats, def.req, data);
   if (it.rarity === 'set' || it.rarity === 'ssr') enhanceSetItem(it, new RNG(uidSeed(it.uid)), data);
+  if (it.rarity === 'unique') enhanceUniqueItem(it, new RNG(uidSeed(it.uid)), data);
 }
 
 // Đồ Thần thoại (SSR): một món của bộ SSR; ownClass (70%) là bộ của lớp đang chơi.
@@ -206,14 +251,20 @@ export function generateItem(rng, data, ilvl, opts = {}) {
   if (rarity === 'unique') {
     const pool = I.uniques.filter((u) => u.req <= ilvl + 3 && (!opts.type || I.basesById[u.base].type === opts.type));
     if (pool.length) {
-      const u = rng.pick(pool);
+      // Có biết lớp nhân vật: món của lớp khác rơi ít hơn (otherClassSkillWeight), món dùng chung và của lớp mình rơi như nhau.
+      let u;
+      if (opts.classId) {
+        const w = {};
+        pool.forEach((x, j) => { const o = uniqueOwner(data, x); w[j] = o && o !== opts.classId ? (I.ilvlScaling?.otherClassSkillWeight ?? 1) : 1; });
+        u = pool[Number(rng.weighted(w))];
+      } else u = rng.pick(pool);
       const base = I.basesById[u.base];
-      return applyPower({
+      return enhanceUniqueItem(applyPower({
         uid: newUid(rng), base: base.id, type: base.type, rarity, unique: u.id,
         name: u.name, baseName: base.name, ilvl,
         req: { level: u.req, str: base.reqStr || 0 },
         stats: {}, sockets: 0, runes: [],
-      }, u.stats, u.req, data);
+      }, u.stats, u.req, data), rng, data);
     }
     rarity = 'rare';
   }

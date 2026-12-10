@@ -111,6 +111,37 @@ Chỉ số cấp 1 so với pháp sư:
 | 10 | 438 / 378 (+16%) | 171 / 121 (+41%) | 5,8 / 7,7 giây |
 | 14 | 423 / 432 (−2%) | 239 / 177 (+36%) | 4,3 / 5,2 giây |
 
+## Giáp và chỉ số gốc theo cấp đồ, Độc nhất mạnh hơn Đồ bộ (bản 1.24)
+
+**Mũ, áo, găng, giày, thắt lưng** (`items.json` → `bases`)
+
+- Mọi đồ gốc của 5 ô này có **giáp gốc cộng ít nhất một chỉ số gốc** (trước đây thắt lưng không có giáp, mũ vải, găng, dép chỉ có giáp). Ví dụ Mũ Sắt: giáp 8–12 và Thể lực 2–4; Đai Da: giáp 3–5 và Máu 10–15; Ủng Da: giáp 4–6, tốc chạy và Nhanh nhẹn.
+- Thêm **6 đồ gốc bậc cao** (cấp 22) cho găng, đai, giày: Găng Sắt, Găng Thuật Sĩ, Đai Chiến, Đai Pháp Sư, Ủng Sắt, Ủng Gió. Trước đó ba ô này không có đồ nào trên cấp 6 nên giáp đứng yên suốt game.
+
+**Giáp tăng theo cấp đồ** (`ilvlScaling.armor`)
+
+- Giáp nhân hệ số `1 + 0,04 × (cấp đồ − yêu cầu cấp gốc)`, tối đa ×5 (trước đây chung đường tăng 0,5% mỗi cấp, tối đa ×1,5). Chỉ giáp có đường riêng này, các chỉ số khác giữ nguyên.
+- Độc nhất nhân thêm ×1,6, đồ bộ và SSR ×1,1.
+- Giáp trung bình của 5 ô đồ Hiếm: cấp 10 là 53 (trước 45), cấp 30 là 114 (85), cấp 60 là 202 (104), cấp 99 là 361 (121).
+- Đồ đã rơi trước đây giữ nguyên giáp cũ (không tính ngược được giáp gốc từ chỉ số đã lưu).
+
+**Độc nhất mạnh hơn Đồ bộ**
+
+| | Đồ bộ | Độc nhất |
+|---|---|---|
+| Tăng theo cấp đồ | 1,65% mỗi cấp, tối đa +165% | cộng sẵn 25%, rồi 2,2% mỗi cấp, tối đa +220% (`ilvlScaling.unique`) |
+| +cấp kỹ năng theo cấp đồ | 60: +1, 90: +2 | 40: +1, 60: +2, 90: +3 (`uniqueSkillBonus`) |
+| +cấp kỹ năng sẵn có | +3 (nhánh của bộ) | +4 cho mỗi dòng nhánh sẵn có, dòng mọi nhánh +1; món không có dòng kỹ năng được +1 mọi kỹ năng |
+| Số dòng chỉ số | 5 (35% có 6) | 6 (35% có 7), dòng phụ tăng theo bảng của Độc nhất (`uniqueLines`) |
+| Hệ số giáp | ×1,1 | ×1,6 |
+
+- Điểm đồ (hàm `itemScore`, lấy nhánh tốt nhất của lớp) của Độc nhất cao hơn đồ bộ ở cả 5 ô với cả 3 lớp, tỉ lệ từ ×1,17 đến ×1,8 tuỳ ô. Có test giữ ngưỡng ≥ ×1,1 (`tools/test.mjs`).
+- **12 Độc nhất mới** để mỗi ô trong 5 ô đều có món dùng được cho cả Pháp sư, Chiến binh, Triệu hồi sư (như Mão Đầu Đàn, Găng Máu Khô, Đai Chiến Tướng, Ủng Săn Máu, Ủng Gọi Bão, Giáp Chiến Tướng, Áo Choàng Băng Hoả). Tổng 26 món.
+- Độc nhất rơi **ưu tiên món hợp lớp**: món của lớp khác chỉ còn 30% trọng số (`otherClassSkillWeight`), giống đồ bộ.
+- Độc nhất đã có trong kho được **nâng một lần khi nạp** (cờ `uniqueV2`), kết quả ổn định theo mã đồ.
+
+**Ảnh hưởng tới độ khó.** Bot Bầy Sói qua hết 20 màn Vực Thẳm sau 82 lượt, trước đó cần 236 lượt (kẹt hơn 190 lượt ở màn 3-1). Vô Tận lên tới tầng 10 (trước là tầng 5). Nếu thấy các độ khó cuối quá dễ thì tăng `hpMult` / `dmgMult` của Vực Thẳm hoặc `hpGrowth` của Vô Tận.
+
 ## Vực Thẳm, Vô Tận, biến thể và boss riêng từng chương (bản 1.23)
 
 **1. Độ khó thứ 4: Vực Thẳm** (`config.json` → `difficulties`, mở sau khi qua hết 20 màn Địa ngục)

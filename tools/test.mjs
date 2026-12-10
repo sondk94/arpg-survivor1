@@ -213,10 +213,13 @@ t('Đồ: sinh đủ 5 bậc (cả đồ bộ), yêu cầu cấp chặn mặc đ
   const before = P.computeStats(ch, data);
   assert.equal(I.equipFromInventory(ch, 0, data), 'ok');
   const after = P.computeStats(ch, data);
-  assert.equal(after.maxHp - before.maxHp, 15);
-  assert.equal(after.skillBonus.all, 1);
+  const zs = I.itemStats(it);
+  assert.equal(after.maxHp - before.maxHp, zs.maxHp);
+  assert.ok(zs.maxHp >= 15, 'Độc nhất mạnh hơn bản gốc 15 máu');
+  assert.equal(after.skillBonus.all, zs.allSkills);
+  assert.ok(zs.allSkills >= 2, '+1 mọi kỹ năng gốc, cộng thêm khi nâng Độc nhất');
   ch.skills.fireball = 2;
-  assert.equal(P.skillLevel(ch, 'fireball', data, after), 3);
+  assert.equal(P.skillLevel(ch, 'fireball', data, after), 2 + zs.allSkills);
   assert.equal(P.skillLevel(ch, 'ice_bolt', data, after), 0); // +kỹ năng chỉ cộng cho kỹ năng đã học
   // Tụt cấp yêu cầu (VD: nhập mã cũ) thì món đồ không còn tác dụng
   ch.level = 9;
@@ -785,26 +788,123 @@ t('Sắp xếp kho, lưu khoá / bộ lọc / mua lại / túi tạm qua mã xu�
 });
 
 // ---------- Sức mạnh theo cấp đồ và rune gộp chồng ----------
-t('Độc nhất / đồ bộ tăng 1,65% mỗi cấp đồ vượt yêu cầu (tối đa 165%), yêu cầu cấp = cấp đồ − 10', () => {
+t('Cấp đồ: Độc nhất tăng 2,2% mỗi cấp (cộng sẵn 25%, tối đa +220%), đồ bộ 1,65% mỗi cấp (tối đa +165%), yêu cầu cấp = cấp đồ − 10', () => {
+  const S = data.items.ilvlScaling;
+  assert.deepEqual([S.unique.bonus, S.unique.perLevel, S.unique.max], [0.25, 0.022, 2.2]);
+  assert.deepEqual([S.set.perLevel, S.set.max], [0.0165, 1.65]);
   const r = new RNG(21);
   const u = data.items.uniques.find((x) => x.id === 'ash_crown');
-  const lo = I.generateItem(r, data, u.req, { rarity: 'unique', type: 'head' });
-  // ở đúng cấp yêu cầu: chỉ số gốc
-  if (lo.unique === 'ash_crown') assert.deepEqual(lo.stats, u.stats);
-  let hi;
-  for (let i = 0; i < 200 && !(hi && hi.unique === 'ash_crown'); i++) hi = I.generateItem(r, data, 46, { rarity: 'unique', type: 'head' });
-  assert.equal(hi.unique, 'ash_crown');
-  const mult = 1 + 0.0165 * (46 - u.req);
+  const find = (ilvl) => { let it; for (let i = 0; i < 400 && !(it && it.unique === 'ash_crown'); i++) it = I.generateItem(r, data, ilvl, { rarity: 'unique', type: 'head' }); assert.equal(it.unique, 'ash_crown'); return it; };
+  // ở đúng cấp yêu cầu: chỉ số gốc nhân hệ số cộng sẵn 1,25
+  const lo = find(u.req);
+  assert.ok(Math.abs(lo.power - 1.25) < 1e-9);
+  assert.equal(lo.stats.fireDmgPct, Math.round(u.stats.fireDmgPct * 1.25));
+  const hi = find(46);
+  const mult = 1.25 + 0.022 * (46 - u.req);
   assert.ok(Math.abs(hi.power - mult) < 0.001);
   assert.equal(hi.stats.fireDmgPct, Math.round(u.stats.fireDmgPct * mult));
-  assert.equal(hi.stats.fireSkills, u.stats.fireSkills); // +cấp kỹ năng không tăng
+  // +cấp kỹ năng: gốc + 4 (nâng Độc nhất) + bảng riêng của Độc nhất (cấp đồ 40: +1)
+  assert.equal(hi.stats.fireSkills, u.stats.fireSkills + data.items.uniqueLines.skillLevels + 1);
   assert.equal(hi.req.level, 36);
+  assert.ok(Object.keys(hi.stats).length >= data.items.uniqueLines.minLines);
   const top = I.generateItem(r, data, 500, { rarity: 'unique', type: 'head' });
-  assert.ok(top.power <= 2.65 + 1e-9);
-  // đồ bộ cùng hệ số
+  assert.ok(top.power <= 3.45 + 1e-9);
+  // đồ bộ giữ hệ số cũ
   const sp = I.generateItem(r, data, 60, { rarity: 'set' });
   const pc = data.items.setsById[sp.set].pieces.find((x) => x.id === sp.piece);
   assert.ok(Math.abs(sp.power - Math.min(2.65, 1 + 0.0165 * (60 - pc.req))) < 0.001);
+  // cùng cấp đồ, Độc nhất có hệ số cao hơn đồ bộ
+  assert.ok(I.powerFor('unique', 60, 10, data) > I.powerFor('set', 60, 10, data));
+});
+
+t('Mũ, áo, găng, giày, thắt lưng: mọi đồ gốc có giáp gốc và thêm chỉ số; đồ gốc bậc cao giáp cao hơn', () => {
+  for (const type of ['head', 'body', 'gloves', 'boots', 'belt']) {
+    const bases = data.items.bases.filter((b) => b.type === type);
+    assert.ok(bases.length >= 2);
+    for (const b of bases) {
+      assert.ok(b.implicit.armor, `${b.id} thiếu giáp gốc`);
+      assert.ok(Object.keys(b.implicit).length >= 2, `${b.id} thiếu chỉ số gốc ngoài giáp`);
+    }
+  }
+  for (const type of ['gloves', 'boots', 'belt']) {
+    const hi = data.items.bases.filter((b) => b.type === type && b.req >= 22), lo = data.items.bases.filter((b) => b.type === type && b.req < 22);
+    assert.ok(hi.length >= 2, `${type} cần đồ gốc bậc cao`);
+    assert.ok(Math.min(...hi.map((b) => b.implicit.armor[0])) > Math.max(...lo.map((b) => b.implicit.armor[1])), type);
+  }
+  // đồ gốc bậc cao chỉ rơi khi cấp đồ đủ
+  const g = new RNG(3);
+  for (let i = 0; i < 200; i++) assert.ok(I.generateItem(g, data, 10, { rarity: 'normal', type: 'belt' }).req.level < 22);
+  let sawHi = false;
+  for (let i = 0; i < 300; i++) if (I.generateItem(g, data, 40, { rarity: 'normal', type: 'belt' }).base === 'war_belt') sawHi = true;
+  assert.ok(sawHi);
+});
+
+t('Giáp gốc tăng theo cấp đồ: 4% mỗi cấp vượt yêu cầu (tối đa +400%), Độc nhất ×1,6, đồ bộ ×1,1', () => {
+  const A = data.items.ilvlScaling.armor;
+  assert.deepEqual([A.perLevel, A.max, A.rarityMult.unique, A.rarityMult.set], [0.04, 4, 1.6, 1.1]);
+  const base = data.items.basesById.leather; // giáp gốc 12–18, cần cấp 4
+  const armorAt = (ilvl) => { const r = new RNG(9); let tot = 0; for (let i = 0; i < 80; i++) tot += I.generateItem(r, data, ilvl, { rarity: 'normal', baseId: 'leather' }).stats.armor; return tot / 80; };
+  const [a4, a24, a54, a104, a204] = [4, 24, 54, 104, 204].map(armorAt);
+  assert.ok(a4 < a24 && a24 < a54 && a54 < a104, [a4, a24, a54, a104].join(' < '));
+  assert.ok(Math.abs(a204 / a104 - 1) < 0.1, 'chạm trần +400% (cấp đồ vượt yêu cầu 100)');
+  const f = (ilvl) => Math.max(I.powerFor('normal', ilvl, base.req, data), I.armorPowerFor('normal', ilvl, base.req, data));
+  for (const ilvl of [4, 24, 54, 104]) {
+    const it = I.generateItem(new RNG(ilvl), data, ilvl, { rarity: 'normal', baseId: 'leather' });
+    assert.ok(it.stats.armor >= Math.round(12 * f(ilvl)) && it.stats.armor <= Math.round(18 * f(ilvl)), `ilvl ${ilvl}: ${it.stats.armor}`);
+  }
+  assert.ok(Math.abs(I.armorPowerFor('normal', 104, 4, data) - 5) < 1e-9);
+  assert.ok(Math.abs(I.armorPowerFor('unique', 104, 4, data) / I.armorPowerFor('normal', 104, 4, data) - 1.6) < 1e-9);
+  assert.ok(Math.abs(I.armorPowerFor('set', 24, 4, data) / I.armorPowerFor('normal', 24, 4, data) - 1.1) < 1e-9);
+  // cả bộ 5 ô đồ Hiếm cấp 99 nhiều giáp hơn gấp đôi so với cấp 30
+  const sum = (ilvl) => { const r = new RNG(77); let tot = 0; for (const type of ['head', 'body', 'gloves', 'boots', 'belt']) for (let i = 0; i < 60; i++) tot += (I.itemStats(I.generateItem(r, data, ilvl, { rarity: 'rare', type })).armor || 0) / 60; return tot; };
+  assert.ok(sum(99) > sum(30) * 2, `${sum(30)} → ${sum(99)}`);
+  // cấp đồ thấp không đổi: đúng cấp yêu cầu vẫn là giáp gốc
+  const low = I.generateItem(new RNG(2), data, 1, { rarity: 'normal', baseId: 'cap' });
+  assert.ok(low.stats.armor >= 3 && low.stats.armor <= 5);
+});
+
+{
+  const CLS = { mage: { physical: false, trees: ['fire', 'cold', 'lightning'] }, warrior: { physical: true, trees: ['shout', 'blood', 'weapon'] }, summoner: { physical: 'summon', trees: ['pack', 'beast', 'swarm'] } };
+  const mean = (rarity, type, ilvl, cls) => {
+    let tot = 0, n = 0;
+    for (let s = 0; s < 150; s++) {
+      const it = I.generateItem(new RNG(900 + s), data, ilvl, { rarity, type, classId: cls, tree: CLS[cls].trees[s % 3] });
+      if (it.rarity !== rarity) continue;
+      tot += Math.max(...CLS[cls].trees.map((tr) => I.itemScore(it, tr, CLS[cls].physical, data))); n++;
+    }
+    return tot / n;
+  };
+  t('Độc nhất mạnh hơn Đồ bộ ở cả 5 ô (mũ, áo, găng, giày, đai) với cả 3 lớp, mọi mốc cấp đồ', () => {
+    for (const ilvl of [30, 60, 99]) for (const type of ['head', 'body', 'gloves', 'boots', 'belt']) for (const cls of Object.keys(CLS)) {
+      const u = mean('unique', type, ilvl, cls), s = mean('set', type, ilvl, cls);
+      assert.ok(u > s * 1.1, `cấp đồ ${ilvl} ${type} ${cls}: Độc nhất ${u.toFixed(0)} vs Đồ bộ ${s.toFixed(0)}`);
+    }
+  });
+}
+
+t('Độc nhất: mỗi ô trong 5 ô có món dùng được cho từng lớp; rơi ưu tiên món hợp lớp; nâng đồ Độc nhất cũ đúng một lần', () => {
+  const owner = (u) => { for (const k of Object.keys(u.stats)) { const m = /^([a-z]+)Skills$/.exec(k); if (m && k !== 'allSkills') { const c = data.classList.find((c) => c.trees.includes(m[1])); if (c) return c.id; } } return null; };
+  for (const type of ['head', 'body', 'gloves', 'boots', 'belt']) for (const cls of ['mage', 'warrior', 'summoner']) {
+    assert.ok(data.items.uniques.some((u) => data.items.basesById[u.base].type === type && [cls, null].includes(owner(u))), `${type} / ${cls}`);
+  }
+  const r = new RNG(11);
+  const cnt = {};
+  for (let i = 0; i < 900; i++) { const it = I.generateItem(r, data, 30, { rarity: 'unique', type: 'head', classId: 'warrior' }); cnt[it.unique] = (cnt[it.unique] || 0) + 1; }
+  assert.ok(cnt.horned_rage > cnt.ash_crown * 2, JSON.stringify(cnt)); // Chiến binh: mũ của Pháp sư rơi ít (30%), mũ của Triệu hồi sư cũng vậy
+  const r2 = new RNG(11), cnt2 = {};
+  for (let i = 0; i < 900; i++) { const it = I.generateItem(r2, data, 30, { rarity: 'unique', type: 'head' }); cnt2[it.unique] = (cnt2[it.unique] || 0) + 1; }
+  assert.ok(Math.abs(cnt2.horned_rage - cnt2.ash_crown) < 120, 'không biết lớp thì rơi đều');
+  // đồ cũ (chưa có uniqueV2) được nâng đúng một lần, ổn định theo uid
+  const mk = () => { const x = I.generateItem(new RNG(4), data, 50, { rarity: 'unique', type: 'gloves' }); const old = JSON.parse(JSON.stringify(x)); delete old.uniqueV2; old.uid = 'uid-co-dinh'; const def = data.items.uniquesById[old.unique]; old.stats = I.scaleStats(def.stats, old.power, data); return old; };
+  const a = mk(), b = mk();
+  I.upgradeLegacyItem(a, data); I.upgradeLegacyItem(b, data);
+  assert.deepEqual(a.stats, b.stats);
+  assert.equal(a.uniqueV2, 1);
+  const snap = JSON.stringify(a.stats);
+  I.upgradeLegacyItem(a, data);
+  assert.equal(JSON.stringify(a.stats), snap);
+  assert.ok(Object.keys(a.stats).length >= data.items.uniqueLines.minLines);
+  assert.ok(data.items.uniques.length >= 23);
 });
 
 t('Đồ thường / xanh / vàng tăng 0,5% mỗi cấp (tối đa 50%), ít hơn độc nhất; bậc cao được ưu tiên', () => {
