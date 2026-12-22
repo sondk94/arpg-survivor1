@@ -30,10 +30,13 @@ export function appearance(ch, data) {
   const look = {
     weapon: (w && WEAPON_FAMILY[w.base]) || DEFAULT_WEAPON[ch?.classId] || 'staff',
     weaponGlow: w && w.rarity !== 'normal' ? data.items.rarities[w.rarity]?.color || null : null,
+    mythic: null, // Thần Khí: { color, color2, …, aura } để vẽ hào quang và hiệu ứng trên vũ khí
     body: body ? BODY_COLORS[body.rarity] || null : null,
     ssr: null,
   };
   const count = {};
+  const md = w && w.rarity === 'unique' ? data.items.uniquesById?.[w.unique] : null;
+  if (md?.mythic) { look.mythic = { id: md.id, ...md.look }; look.weaponGlow = md.look.color; }
   for (const it of Object.values(eq)) if (it && it.rarity === 'ssr' && it.set) count[it.set] = (count[it.set] || 0) + 1;
   for (const [id, n] of Object.entries(count)) {
     const set = data.items.setsById[id];

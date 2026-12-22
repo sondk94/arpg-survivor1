@@ -306,7 +306,7 @@ export function buildSprites(monsters, pxPerUnit) {
 
 // ---------- Người chơi: pháp sư áo choàng, mũ nhọn, gậy phép ----------
 // Vũ khí trên tay, vẽ dọc trục +x tính từ chỗ cầm (gốc toạ độ). glow: màu độ hiếm (đồ xanh trở lên).
-export function drawWeapon(ctx, family, r, glow) {
+export function drawWeapon(ctx, family, r, glow, fx = null) {
   ctx.save();
   if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = 0.5 * r; }
   const wood = '#6b4a2a', steel = '#d9dde3', gold = '#b08a3a';
@@ -349,6 +349,7 @@ export function drawWeapon(ctx, family, r, glow) {
     ctx.fillStyle = gold; ctx.fillRect(0.08 * r, -0.25 * r, 0.1 * r, 0.5 * r);
     ctx.fillStyle = '#5a3d22'; ctx.fillRect(-0.25 * r, -0.06 * r, 0.33 * r, 0.12 * r);
   }
+  if (fx) drawMythicWeaponFx(ctx, fx, family, r);
   ctx.restore();
 }
 
@@ -357,7 +358,7 @@ function heldUpright(ctx, look, sx, sy, r) {
   ctx.save();
   ctx.translate(sx, sy);
   ctx.rotate(-Math.PI / 2 + 0.05);
-  drawWeapon(ctx, look.weapon, r, look.weaponGlow);
+  drawWeapon(ctx, look.weapon, r, look.weaponGlow, look.mythic);
   ctx.restore();
 }
 
@@ -670,7 +671,7 @@ export function drawWarrior(ctx, x, y, r, face, phase, moving, opts = {}) {
   ctx.save();
   ctx.translate(hx, hy);
   ctx.rotate(ang);
-  drawWeapon(ctx, look.weapon || 'greatsword', r, look.weaponGlow);
+  drawWeapon(ctx, look.weapon || 'greatsword', r, look.weaponGlow, look.mythic);
   ctx.restore();
   limb(ctx, 0.05 * r, -0.4 * r + bob, hx, hy, 0.22 * r, plate);
   ctx.fillStyle = plateDark;
@@ -855,6 +856,166 @@ export function drawSSRAura(ctx, cls, x, y, r, t, face, back) {
   }
 }
 
+// ---------- Thần Khí: hiệu ứng trên vũ khí và hào quang quanh người ----------
+const fxClock = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
+function rgba(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+function halo(ctx, x, y, rad, col, a) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+  g.addColorStop(0, rgba(col, a));
+  g.addColorStop(1, rgba(col, 0));
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, rad, 0, TAU); ctx.fill();
+}
+
+// Vẽ trong toạ độ vũ khí (+x là hướng lưỡi / đầu gậy).
+export function drawMythicWeaponFx(ctx, m, family, r) {
+  const t = fxClock(), pulse = 0.65 + 0.35 * Math.sin(t * 4);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  if (m.aura === 'tam_nguyen') {
+    halo(ctx, 0.95 * r, 0, 0.95 * r, m.color, 0.6 * pulse);
+    [m.color2, m.color3, m.color4].forEach((c, i) => {
+      const a = t * 3.2 + (i * TAU) / 3;
+      const ox = 0.95 * r + Math.cos(a) * 0.5 * r, oy = Math.sin(a) * 0.5 * r;
+      halo(ctx, ox, oy, 0.3 * r, c, 0.95);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(ox, oy, 0.06 * r, 0, TAU); ctx.fill();
+    });
+  } else if (m.aura === 'huyet_nguyet') {
+    ctx.strokeStyle = rgba(m.color, 0.9 * pulse); ctx.lineWidth = 0.15 * r; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0.15 * r, 0); ctx.lineTo(1.6 * r, 0); ctx.stroke();
+    halo(ctx, 0.9 * r, 0, 1.0 * r, m.color, 0.4 * pulse);
+    for (let i = 0; i < 7; i++) {
+      const k = (t * 1.4 + i * 0.29) % 1;
+      ctx.fillStyle = rgba(m.color2, 0.85 * (1 - k));
+      ctx.beginPath(); ctx.arc((0.3 + i * 0.2) * r, -0.08 * r - k * 0.75 * r, 0.075 * r * (1 - k * 0.6), 0, TAU); ctx.fill();
+    }
+  } else if (m.aura === 'van_thu') {
+    halo(ctx, 0.95 * r, 0, 0.85 * r, m.color, 0.55 * pulse);
+    ctx.fillStyle = rgba(m.color2, 1);
+    ctx.beginPath(); ctx.arc(0.9 * r, -0.04 * r, 0.05 * r, 0, TAU); ctx.arc(1.02 * r, -0.04 * r, 0.05 * r, 0, TAU); ctx.fill();
+    for (let i = 0; i < 5; i++) {
+      const a = t * (0.9 + i * 0.13) + i * 1.9;
+      halo(ctx, 0.95 * r + Math.cos(a) * 0.55 * r, Math.sin(a * 1.2) * 0.55 * r, 0.14 * r, m.color3, 0.9);
+    }
+  }
+  ctx.restore();
+}
+
+// Hào quang quanh người cầm Thần Khí. back=true: lớp phía sau nhân vật; back=false: lớp phía trước.
+export function drawMythicAura(ctx, m, x, y, r, t, face, back) {
+  const cy = y + r * 1.45;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  if (m.aura === 'tam_nguyen') {
+    const rx = r * 2.3, ry = r * 0.75;
+    if (back) {
+      halo(ctx, x, y, r * 2.7, m.color, 0.38);
+      ctx.strokeStyle = rgba(m.color, 0.75); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(x, cy, rx, ry, 0, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = rgba(m.color, 0.4);
+      ctx.beginPath(); ctx.ellipse(x, cy, rx * 0.72, ry * 0.72, 0, 0, TAU); ctx.stroke();
+      for (let tri = 0; tri < 2; tri++) {
+        ctx.strokeStyle = rgba(tri ? m.color3 : m.color2, 0.55);
+        ctx.beginPath();
+        for (let k = 0; k <= 3; k++) {
+          const a = t * 0.7 + (k * TAU) / 3 + tri * (Math.PI / 3);
+          const px = x + Math.cos(a) * rx * 0.86, py = cy + Math.sin(a) * ry * 0.86;
+          if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+    }
+    const cols = [m.color2, m.color3, m.color4];
+    for (let i = 0; i < 3; i++) {
+      const a = t * 2.4 + (i * TAU) / 3;
+      if ((Math.sin(a) < 0) !== back) continue;
+      for (let j = 5; j >= 1; j--) { // đuôi sao chổi
+        const aj = a - j * 0.13;
+        halo(ctx, x + Math.cos(aj) * r * 1.9, y - r * 0.1 + Math.sin(aj) * r * 0.7, r * 0.3 * (1 - j * 0.14), cols[i], 0.5 * (1 - j * 0.16));
+      }
+      const ox = x + Math.cos(a) * r * 1.9, oy = y - r * 0.1 + Math.sin(a) * r * 0.7;
+      halo(ctx, ox, oy, r * 0.6, cols[i], 0.95);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(ox, oy, r * 0.12, 0, TAU); ctx.fill();
+    }
+    if (!back) { // tia sét nhỏ nhảy dưới chân
+      const seed = Math.floor(t * 9);
+      ctx.strokeStyle = rgba(m.color4, 0.9); ctx.lineWidth = 1.5;
+      for (let k = 0; k < 3; k++) {
+        const a0 = (Math.sin(seed * 12.9 + k * 4.1) * 0.5 + 0.5) * TAU;
+        let px = x + Math.cos(a0) * rx * 0.8, py = cy + Math.sin(a0) * ry * 0.8;
+        ctx.beginPath(); ctx.moveTo(px, py);
+        for (let s = 0; s < 3; s++) { px += Math.sin(seed * 7.7 + k + s) * r * 0.25; py -= r * 0.25; ctx.lineTo(px, py); }
+        ctx.stroke();
+      }
+    }
+  } else if (m.aura === 'huyet_nguyet') {
+    if (back) {
+      const mx = x - face * r * 0.2, my = y - r * 0.9, R = r * 2.1;
+      halo(ctx, mx, my, R * 1.5, m.color, 0.35);
+      ctx.fillStyle = rgba(m.color, 0.55);
+      ctx.beginPath();
+      ctx.arc(mx, my, R, 0, TAU);
+      ctx.arc(mx + face * R * 0.42, my - R * 0.08, R * 0.86, 0, TAU);
+      ctx.fill('evenodd');
+      const pulse = 0.5 + 0.5 * Math.sin(t * 3);
+      ctx.strokeStyle = rgba(m.color, 0.5 + 0.3 * pulse); ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(x, cy, r * 1.9 + pulse * r * 0.3, r * 0.6, 0, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = rgba(m.color2, 0.35);
+      ctx.beginPath(); ctx.ellipse(x, cy, r * 1.2, r * 0.38, 0, 0, TAU); ctx.stroke();
+    }
+    for (let i = 0; i < 10; i++) { // lửa máu bốc quanh chân
+      if ((i % 2 === 0) !== back) continue;
+      const k = (t * 1.3 + i * 0.173) % 1;
+      const bx = x + Math.sin(i * 2.3) * r * 1.1, by = y + r * 0.95 - k * r * 1.9, sz = r * (0.36 - k * 0.26);
+      ctx.fillStyle = `rgba(255,${45 + ((i * 17) % 60)},50,${0.8 * (1 - k)})`;
+      ctx.beginPath(); ctx.moveTo(bx - sz * 0.5, by); ctx.quadraticCurveTo(bx, by - sz * 2.2, bx + sz * 0.5, by); ctx.closePath(); ctx.fill();
+    }
+    if (!back) { // tia máu bay lên
+      for (let i = 0; i < 6; i++) {
+        const k = (t * 0.9 + i * 0.37) % 1;
+        ctx.fillStyle = rgba(m.color2, 0.85 * (1 - k));
+        ctx.beginPath(); ctx.arc(x + Math.cos(i * 2.7 + t) * r * 1.3, y + r * 0.4 - k * r * 2.2, r * 0.07, 0, TAU); ctx.fill();
+      }
+    }
+  } else if (m.aura === 'van_thu') {
+    if (back) {
+      halo(ctx, x, y, r * 2.5, m.color, 0.32);
+      ctx.strokeStyle = rgba(m.color, 0.7); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(x, cy, r * 2.2, r * 0.7, 0, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = rgba(m.color2, 0.7); ctx.lineWidth = 2.5;
+      for (let i = 0; i < 8; i++) { // dấu khắc quay quanh vòng
+        const a = t * 0.5 + (i * TAU) / 8;
+        const c = Math.cos(a), s = Math.sin(a);
+        ctx.beginPath(); ctx.moveTo(x + c * r * 1.95, cy + s * r * 0.61); ctx.lineTo(x + c * r * 2.2, cy + s * r * 0.7); ctx.stroke();
+      }
+    }
+    const aw = t * 0.8; // bóng sói đi vòng
+    if ((Math.sin(aw) < 0) === back) {
+      ctx.globalAlpha = 0.5;
+      drawWolf(ctx, { x: x + Math.cos(aw) * r * 2.0, y: y + r * 0.6 + Math.sin(aw) * r * 0.5, r: r * 0.5, moving: true, swing: 0, hit: 0 }, -Math.sin(aw) > 0 ? 1 : -1, (t * 1.5) % 1, true);
+      ctx.globalAlpha = 1;
+    }
+    const ab = 2 - t * 1.1; // bóng đại bàng bay cao
+    if ((Math.sin(ab) < 0) === back) {
+      ctx.globalAlpha = 0.55;
+      drawBird(ctx, x + Math.cos(ab) * r * 1.8, y - r * 1.6 + Math.sin(ab) * r * 0.4, r * 0.4, -Math.sin(ab) > 0 ? 1 : -1, t, rgba(m.color3, 1).replace(/rgba\((\d+),(\d+),(\d+),1\)/, 'rgb($1,$2,$3)'), '#f5c542');
+      ctx.globalAlpha = 1;
+    }
+    if (!back) { // đom đóm linh hồn
+      for (let i = 0; i < 8; i++) {
+        const a = t * (0.7 + i * 0.11) + i * 1.7;
+        halo(ctx, x + Math.cos(a) * r * (1.2 + 0.4 * Math.sin(i)), y - r * 0.3 + Math.sin(a * 1.3) * r, r * 0.2, m.color3, 0.9 * (0.5 + 0.5 * Math.sin(t * 5 + i)));
+      }
+    }
+  }
+  ctx.restore();
+}
+
 // Ảnh chân dung cho màn chọn nhân vật. ap: ngoại hình theo đồ đang mặc (tuỳ chọn).
 export function drawPortrait(canvas, look, ap = null) {
   const ctx = canvas.getContext('2d');
@@ -872,10 +1033,12 @@ export function drawPortrait(canvas, look, ap = null) {
   const cls = look === 'warrior' ? 'warrior' : look === 'summoner' ? 'summoner' : 'mage';
   const px = w / 2 - r * (cls === 'summoner' ? 0.3 : 0.2), py = h * 0.58;
   if (ap?.ssr) drawSSRAura(ctx, ap.ssr, px, py, r, 0.4, 1, true);
+  if (ap?.mythic) drawMythicAura(ctx, ap.mythic, px, py, r, fxClock(), 1, true);
   if (cls === 'warrior') drawWarrior(ctx, px, py, r, 1, 0.15, true, o);
   else if (cls === 'summoner') {
     drawWolf(ctx, { x: w / 2 + r * 0.95, y: h * 0.58 + r * 0.55, r: r * 0.45, moving: false, swing: 0, hit: 0 }, -1, 0, false);
     drawSummoner(ctx, px, py, r, 1, 0.15, true, o);
   } else drawMage(ctx, px, py, r, 1, 0.15, true, o);
   if (ap?.ssr) drawSSRAura(ctx, ap.ssr, px, py, r, 0.4, 1, false);
+  if (ap?.mythic) drawMythicAura(ctx, ap.mythic, px, py, r, fxClock(), 1, false);
 }

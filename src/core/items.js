@@ -153,7 +153,7 @@ export function enhanceSetItem(it, rng, data, opts = {}) {
 export function enhanceUniqueItem(it, rng, data) {
   const I = data.items;
   const C = I.uniqueLines;
-  if (!C || it.rarity !== 'unique' || it.uniqueV2) return it;
+  if (!C || it.rarity !== 'unique' || it.uniqueV2 || I.uniquesById?.[it.unique]?.mythic) return it;
   const skillKeys = Object.keys(it.stats).filter(isSkillStat);
   for (const k of skillKeys) it.stats[k] += k === 'allSkills' ? C.allSkillsLevels : C.skillLevels;
   if (!skillKeys.length) it.stats.allSkills = (it.stats.allSkills || 0) + C.allSkillsLevels;
@@ -169,6 +169,45 @@ export function enhanceUniqueItem(it, rng, data) {
   }
   it.uniqueV2 = 1;
   return it;
+}
+
+// ---------- Thần Khí: 3 vũ khí Độc nhất siêu mạnh, mỗi lớp một món ----------
+// Chỉ số là số liệu cố định (không có dòng ngẫu nhiên); đạt đủ sức mạnh từ cấp đồ `ilvlScaling.mythic.fullAt`, thấp hơn thì giảm dần.
+export function isMythic(it, data) {
+  return !!(it && it.rarity === 'unique' && (it.mythic || data?.items.uniquesById?.[it.unique]?.mythic));
+}
+
+// Màu hiển thị của món đồ: Rune theo màu rune, Thần Khí theo màu riêng, còn lại theo độ hiếm.
+export function itemColor(it, data) {
+  if (it.type === 'rune') return data.runes.byId[it.rune].color;
+  const m = isMythic(it, data) && data.items.uniquesById[it.unique]?.look;
+  return (m && m.color) || data.items.rarities[it.rarity].color;
+}
+
+export function refreshMythic(it, data) {
+  const I = data.items, def = I.uniquesById[it.unique];
+  if (!def) return it;
+  const M = I.ilvlScaling.mythic;
+  const power = Math.min(1, Math.max(M.minPower, M.minPower + ((1 - M.minPower) * (it.ilvl - def.req)) / Math.max(1, M.fullAt - def.req)));
+  it.power = power;
+  it.mythic = true;
+  it.uniqueV2 = 1;
+  it.stats = {};
+  for (const [k, v] of Object.entries(def.stats)) it.stats[k] = Math.max(1, Math.round(v * (power >= 1 ? 1 : isSkillStat(k) ? 0.5 + 0.5 * power : power)));
+  return it;
+}
+
+export function generateMythic(rng, data, ilvl, classId, id = null) {
+  const I = data.items;
+  const def = id ? I.uniquesById[id] : I.uniques.find((u) => u.mythic && u.class === classId);
+  if (!def) return null;
+  const base = I.basesById[def.base];
+  return refreshMythic({
+    uid: newUid(rng), base: base.id, type: base.type, rarity: 'unique', unique: def.id, mythic: true,
+    name: def.name, baseName: base.name, ilvl,
+    req: { level: def.req, str: base.reqStr || 0 },
+    stats: {}, sockets: def.sockets ?? 0, runes: [],
+  }, data);
 }
 
 // Lớp nhân vật hợp với một món Độc nhất (theo dòng +kỹ năng nhánh); null = dùng được cho mọi lớp.
@@ -190,6 +229,9 @@ function uidSeed(uid) {
 // Đồ độc nhất / đồ bộ cũ (lưu trước khi có sức mạnh theo cấp đồ): tính lại từ chỉ số gốc theo cấp đồ đã lưu.
 export function upgradeLegacyItem(it, data) {
   if (!it) return;
+  // Rune đã khảm lấy chỉ số theo số liệu hiện hành (đổi cân bằng rune có hiệu lực cả với đồ đã khảm).
+  if (it.runes?.length) for (const r of it.runes) if (data.runes.byId[r.id]) r.stats = runeStatsFor(r.id, it.type, data);
+  if (it.rarity === 'unique' && data.items.uniquesById?.[it.unique]?.mythic) { refreshMythic(it, data); return; }
   if (it.power !== undefined) {
     if ((it.rarity === 'set' || it.rarity === 'ssr') && !it.setV2) enhanceSetItem(it, new RNG(uidSeed(it.uid)), data);
     if (it.rarity === 'unique' && !it.uniqueV2) enhanceUniqueItem(it, new RNG(uidSeed(it.uid)), data);
@@ -249,7 +291,7 @@ export function generateItem(rng, data, ilvl, opts = {}) {
     rarity = 'rare';
   }
   if (rarity === 'unique') {
-    const pool = I.uniques.filter((u) => u.req <= ilvl + 3 && (!opts.type || I.basesById[u.base].type === opts.type));
+    const pool = I.uniques.filter((u) => !u.mythic && u.req <= ilvl + 3 && (!opts.type || I.basesById[u.base].type === opts.type));
     if (pool.length) {
       // Có biết lớp nhân vật: món của lớp khác rơi ít hơn (otherClassSkillWeight), món dùng chung và của lớp mình rơi như nhau.
       let u;
@@ -390,6 +432,8 @@ export function sumGear(ch, data) {
     if (!meetsReq(it, ch.level, str)) { inactive.push(slot); continue; }
     for (const [k, v] of Object.entries(itemStats(it))) acc[k] = (acc[k] || 0) + v;
     if (it.set) { setCount[it.set] = (setCount[it.set] || 0) + 1; (setPower[it.set] ||= []).push(it.power || 1); }
+    const sp = it.rarity === 'unique' && data?.items.uniquesById?.[it.unique]?.special;
+    if (sp) specials[sp.id] = sp;
   }
   const sets = [];
   for (const [id, n] of Object.entries(setCount)) {

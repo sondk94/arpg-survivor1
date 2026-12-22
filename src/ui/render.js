@@ -1,7 +1,7 @@
 // Vẽ thế giới và HUD bằng Canvas 2D, hình khối đơn giản.
 import { fmtTime } from '../core/game.js';
 import { xpToNext } from '../core/progression.js';
-import { buildSprites, KIT_BOSS_PAINTERS, drawMage, drawWarrior, drawGravedigger, drawSwampLord, drawSummoner, drawWolf, drawBear, drawBird, drawSSRAura } from './sprites.js';
+import { buildSprites, KIT_BOSS_PAINTERS, drawMage, drawWarrior, drawGravedigger, drawSwampLord, drawSummoner, drawWolf, drawBear, drawBird, drawSSRAura, drawMythicAura } from './sprites.js';
 import { appearance, appearanceKey } from './look.js';
 
 const TAU = Math.PI * 2;
@@ -303,8 +303,34 @@ export class Renderer {
       if (k.kind === 'item') {
         if (!this.vis(k.x, k.y, 60)) continue;
         if (k.skipped) ctx.globalAlpha = 0.4; // bộ lọc bỏ qua: vẽ mờ
-        const col = k.item.type === 'rune' ? g.data.runes.byId[k.item.rune].color : g.data.items.rarities[k.item.rarity].color;
-        if (k.item.rarity === 'ssr') {
+        const myLook = k.item.mythic ? g.data.items.uniquesById[k.item.unique]?.look : null;
+        const col = myLook ? myLook.color : k.item.type === 'rune' ? g.data.runes.byId[k.item.rune].color : g.data.items.rarities[k.item.rarity].color;
+        if (myLook) {
+          // Thần Khí: cột sáng cao, lõi sáng nhấp nháy, vòng sáng lan trên đất và đốm sáng bay lên.
+          const t = g.time, pulse = 0.7 + 0.3 * Math.sin(t * 5);
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const grd = ctx.createLinearGradient(0, k.y - 300, 0, k.y);
+          grd.addColorStop(0, `${col}00`);
+          grd.addColorStop(0.55, `${col}66`);
+          grd.addColorStop(1, `${col}cc`);
+          ctx.fillStyle = grd;
+          ctx.fillRect(k.x - 16, k.y - 300, 32, 300);
+          ctx.fillStyle = `rgba(255,255,255,${0.35 * pulse})`;
+          ctx.fillRect(k.x - 4, k.y - 300, 8, 300);
+          for (let i = 0; i < 3; i++) {
+            const kk = (t * 0.8 + i / 3) % 1;
+            ctx.strokeStyle = `${col}${Math.round(200 * (1 - kk)).toString(16).padStart(2, '0')}`;
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.ellipse(k.x, k.y + 4, 14 + kk * 46, 5 + kk * 16, 0, 0, TAU); ctx.stroke();
+          }
+          for (let i = 0; i < 8; i++) {
+            const kk = (t * 0.6 + i * 0.125) % 1;
+            ctx.fillStyle = `${myLook.color2 || col}${Math.round(230 * (1 - kk)).toString(16).padStart(2, '0')}`;
+            ctx.beginPath(); ctx.arc(k.x + Math.sin(i * 3.1 + t) * 16, k.y - kk * 200, 2.6 * (1 - kk * 0.5), 0, TAU); ctx.fill();
+          }
+          ctx.restore();
+        } else if (k.item.rarity === 'ssr') {
           // Đồ Thần thoại: cột sáng to, nhấp nháy.
           const a = 0.45 + 0.25 * Math.sin(g.time * 6);
           const grd = ctx.createLinearGradient(0, k.y - 120, 0, k.y);
@@ -326,7 +352,17 @@ export class Renderer {
         ctx.strokeStyle = col;
         ctx.lineWidth = 2;
         ctx.strokeRect(k.x - 7, k.y - 7, 14, 14);
-        if (k.item.rarity !== 'normal') {
+        if (myLook) {
+          ctx.font = '700 14px system-ui, sans-serif';
+          const label = `★ ${k.item.name} ★`;
+          const tw = ctx.measureText(label).width + 12;
+          ctx.fillStyle = 'rgba(0,0,0,0.75)';
+          ctx.fillRect(k.x - tw / 2, k.y - 34, tw, 20);
+          ctx.strokeStyle = col; ctx.lineWidth = 1.5;
+          ctx.strokeRect(k.x - tw / 2, k.y - 34, tw, 20);
+          ctx.fillStyle = col;
+          ctx.fillText(label, k.x, k.y - 19);
+        } else if (k.item.rarity !== 'normal') {
           ctx.font = '600 11px system-ui, sans-serif';
           ctx.fillStyle = 'rgba(0,0,0,0.65)';
           const tw = ctx.measureText(k.item.name).width + 8;
@@ -767,12 +803,14 @@ export class Renderer {
     const blink = p.invuln > 0 && Math.floor(g.time * 20) % 2 === 0;
     const R = p.r * 1.3, face = this.face || 1;
     if (look.ssr) drawSSRAura(ctx, look.ssr, p.x, p.y, R, g.time, face, true);
+    if (look.mythic) drawMythicAura(ctx, look.mythic, p.x, p.y, R, g.time, face, true);
     ctx.globalAlpha = blink ? 0.45 : 1;
     if (g.cls?.look === 'warrior') drawWarrior(ctx, p.x, p.y, R, face, this.walk, p.moving, { hurt: p.hurt > 0, swing: (p.swing || 0) / 0.22, look });
     else if (g.cls?.look === 'summoner') drawSummoner(ctx, p.x, p.y, R, face, this.walk, p.moving, { hurt: p.hurt > 0, look });
     else drawMage(ctx, p.x, p.y, R, face, this.walk, p.moving, { hurt: p.hurt > 0, look });
     ctx.globalAlpha = 1;
     if (look.ssr) drawSSRAura(ctx, look.ssr, p.x, p.y, R, g.time, face, false);
+    if (look.mythic) drawMythicAura(ctx, look.mythic, p.x, p.y, R, g.time, face, false);
     ctx.globalAlpha = blink ? 0.45 : 1;
     // Buff đang có: vòng sáng dưới chân
     for (const b of g.buffs || []) {

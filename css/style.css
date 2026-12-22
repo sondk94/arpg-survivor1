@@ -498,3 +498,9 @@ button.go small { font-size: 11px; font-weight: 400; color: #e8d3a0; }
 .endless small { color: #9a937f; display: block; margin: 2px 0 6px; }
 .endless.locked { border-color: #555; background: transparent; color: #8a8576; }
 .endless .e-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+
+/* Thần Khí: thẻ đồ và ô kho đồ phát sáng */
+.tcard.mythic { border-color: var(--rc); box-shadow: 0 0 14px var(--rc), inset 0 0 18px rgba(255, 255, 255, 0.05); animation: mythicGlow 2.4s ease-in-out infinite; }
+.tcard .tmythic { color: var(--rc); font-weight: 700; letter-spacing: 0.04em; margin: 2px 0 4px; text-shadow: 0 0 8px var(--rc); }
+.cell.mythic { border-color: var(--rc); animation: mythicGlow 2.4s ease-in-out infinite; }
+@keyframes mythicGlow { 0%, 100% { box-shadow: 0 0 6px var(--rc); } 50% { box-shadow: 0 0 18px var(--rc), 0 0 4px #fff3; } }

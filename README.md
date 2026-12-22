@@ -111,6 +111,58 @@ Chỉ số cấp 1 so với pháp sư:
 | 10 | 438 / 378 (+16%) | 171 / 121 (+41%) | 5,8 / 7,7 giây |
 | 14 | 423 / 432 (−2%) | 239 / 177 (+36%) | 4,3 / 5,2 giây |
 
+## Thần Khí: 3 vũ khí Độc nhất siêu mạnh, có màu và hào quang (bản 1.27)
+
+Mỗi lớp một vũ khí cố định (không có dòng ngẫu nhiên), yêu cầu cấp 50, 2 lỗ khảm rune. Điểm đồ (`itemScore`) cao khoảng **gấp 3** vũ khí tốt nhất mọi độ hiếm ở cấp đồ 99 (Pháp sư ×3,2, Chiến binh ×3,2, Triệu hồi sư ×3,0).
+
+| | Trượng Tam Nguyên (Pháp sư) | Kiếm Huyết Nguyệt (Chiến binh) | Đồ Đằng Vạn Thú (Triệu hồi sư) |
+|---|---|---|---|
+| Đồ gốc | Gậy Hư Không | Kiếm Khổng Lồ | Vật Tổ Nguyên Thuỷ |
+| Sát thương | +450% phép; +180% Lửa, Băng, Sấm mỗi loại | +450% vật lý; +250% sát thương vũ khí; +280 vật lý mỗi đòn | +540% sát thương triệu hồi; +250% máu thú |
+| Kỹ năng | +6 mọi kỹ năng; +6 mỗi nhánh Lửa, Băng, Sấm | +5 mọi kỹ năng; +6 mỗi nhánh của lớp | +5 mọi kỹ năng; +6 mỗi nhánh Sói, Thú, Côn trùng |
+| Khác | +300 mana, +150 Năng lượng, +35% hồi chiêu, +18% chí mạng, +30% kháng | +10% hút máu, +25 máu khi hạ quái, +18% chí mạng, +160 Sức mạnh, +120 Thể lực, +20% kháng | +8% hút máu, +200 Năng lượng, +260 mana, +30% hồi chiêu, +120 Thể lực, +25% kháng |
+| Hiệu ứng đặc biệt | **Tam Nguyên Cộng Hưởng:** mỗi 6 giây, kỹ năng sát thương kế tiếp nổ thêm 3 vòng Lửa, Băng, Sấm (120% đòn đó, bán kính 240) | **Huyết Nguyệt:** chí mạng hồi 3% máu tối đa; cứ 5 đòn tung vầng trăng máu (150% đòn đó, bán kính 210, hồi chiêu 1,2 giây) | **Linh Hồn Vạn Thú:** mỗi 10 giây gọi bóng sói linh hồn 6 giây (khiêu khích, cắn lan, 300% Sói Đầu Đàn) |
+| Màu và hào quang | tím `#8a6cff`; vòng ma thuật dưới chân, 3 cầu Lửa/Băng/Sấm bay quanh người với đuôi sao chổi, tia sét nhỏ | đỏ máu `#d6203a`; trăng máu sau lưng, lửa máu quanh chân, lưỡi kiếm đỏ rực | lục ngọc `#3fd16a` và vàng `#f5c542`; vòng đồ đằng, bóng sói và đại bàng bay quanh, đom đóm linh hồn |
+
+**Cách nhận**
+- **Ngẫu nhiên:** rương boss ở Vực Thẳm và Vô Tận, 2% (`drops.mythic.chance`), chỉ rơi món đúng lớp, cần nhân vật cấp 50 trở lên.
+- **Chắc chắn:** lần đầu qua tầng 10, 20, 30 của Vô Tận (`drops.mythic.milestones`). Qua lại tầng đã qua thì không có.
+- Không nằm trong kho Độc nhất rơi ngẫu nhiên.
+
+**Hiển thị:** tên đồ, ô kho đồ và thẻ chỉ số phát sáng theo màu riêng, có nhãn "★ Thần Khí" và mô tả hiệu ứng. Khi rơi trên đất có cột sáng cao, vòng sáng lan trên đất, đốm sáng bay lên và tên có khung. Hào quang vẽ hai lớp (sau và trước người) cho cả trong trận lẫn khung chân dung ở làng.
+
+**Số liệu:** `items.json` → `uniques` (mục có `"mythic": true`: `stats`, `look`, `special`), `ilvlScaling.mythic` (giảm dần dưới cấp đồ 90, thấp nhất 55%), `drops.mythic`. Chỉ số của Thần Khí đã lưu trong kho được lấy lại theo số liệu hiện hành mỗi khi nạp.
+
+**Ảnh hưởng tới độ khó.** Bot Bầy Sói đã luyện cầm Đồ Đằng Vạn Thú lên tới **tầng 24** của Vô Tận sau 107 lượt (không có Thần Khí: tầng 10 sau 166 lượt). Đây là mức tăng rất lớn, nên nếu thấy Vô Tận hoặc Vực Thẳm quá dễ thì tăng `hpGrowth` / `dmgGrowth` của Vô Tận, hoặc giảm số trên vũ khí.
+
+## Sát thương thú triệu hồi gấp đôi (bản 1.26)
+
+Sát thương cơ bản mỗi đòn (`skills.json` → `damage`, nhân đôi cả `min`, `max` và `perLevel` nên đúng gấp đôi ở mọi cấp):
+
+| Thú | Cấp 1 (trước → nay) | Cấp 20 (trước → nay) |
+|---|---|---|
+| Sói | 5–8 → 10–16 | 32–35 → 63–69 |
+| Sói Đầu Đàn | 14–20 → 28–40 | 90–96 → 180–192 |
+| Gấu | 16–24 → 32–48 | 130–138 → 260–276 |
+| Quạ | 4–7 → 8–14 | 34–37 → 69–74 |
+| Gấu Thần Cổ Đại (tuyệt kỹ) | 250–350 → 500–700 | không đổi theo cấp |
+| Phượng Hoàng Lửa (tuyệt kỹ) | 120–160 → 240–320 | không đổi theo cấp |
+
+- Sói Tổ Hoang Nguyên và Sói Linh Hồn (bộ SSR) lấy sát thương từ Sói Đầu Đàn nên tự gấp đôi theo.
+- **Không đổi:** các kỹ năng chủ động của nhánh thú (Cuồng Bạo Bầy Sói, Đập Đất, Đại Bàng, Bão Lông Vũ, Bầy Ong, Nanh Độc) và máu của thú.
+- Sát thương thực tế còn cộng phần cố định từ Năng lượng (Sói chỉ nhận 35%, Quạ 15%) và nhân các % sát thương, nên tổng không hẳn gấp đôi ở cấp thấp.
+- Bot Bầy Sói đã luyện lên tầng 10 của Vô Tận sau 166 lượt, gần như trước đây: bot chết nhiều vì chiêu của boss hơn là vì thiếu sát thương.
+
+## Đổi Rune Huyết và Rune Thần (bản 1.25)
+
+| Rune | Khảm vào vũ khí | Khảm vào mũ, áo, tay phụ |
+|---|---|---|
+| Huyết (bậc 5) | trước: +2 máu mỗi lần hạ quái. Nay: **+2% hút máu** | trước: +20 máu tối đa. Nay: **+2% hút máu** |
+| Thần (bậc 9) | +1 mọi kỹ năng, thêm **+25% sát thương thú triệu hồi** | +10% kháng mọi nguyên tố, thêm **+25% sát thương thú triệu hồi** |
+
+- Hút máu hồi cho người chơi từ mọi sát thương lên quái, kể cả sát thương do thú triệu hồi gây ra. Tổng hút máu bị chặn ở trần chung 20% (`caps.leech`), nên cần 10 viên Rune Huyết để chạm trần nếu không có nguồn hút máu nào khác.
+- Rune đã khảm trước đây **tự lấy chỉ số mới khi nạp save** (hàm `upgradeLegacyItem`), nên đồ đã khảm Rune Huyết hoặc Rune Thần cũng đổi theo. Từ nay đổi `runes.json` thì áp dụng cho cả đồ đã khảm.
+
 ## Giáp và chỉ số gốc theo cấp đồ, Độc nhất mạnh hơn Đồ bộ (bản 1.24)
 
 **Mũ, áo, găng, giày, thắt lưng** (`items.json` → `bases`)

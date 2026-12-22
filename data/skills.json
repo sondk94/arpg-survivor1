@@ -1219,9 +1219,9 @@
       "color": "#b8a48a",
       "desc": "Gọi sói chiến đấu cùng bạn. Cấp kỹ năng 4, 8, 12 gọi thêm 1 sói (tối đa 4). Sói chết thì tự gọi lại sau vài giây.",
       "damage": {
-        "min": 5,
-        "max": 8,
-        "perLevel": 1.4
+        "min": 10,
+        "max": 16,
+        "perLevel": 2.8
       },
       "flatScale": 0.35,
       "minion": {
@@ -1320,9 +1320,9 @@
       "color": "#e0d0b0",
       "desc": "Gọi 2 sói đầu đàn to lớn, cắn lan sang quái bên cạnh. Sói thường được +15% sát thương khi có sói đầu đàn.",
       "damage": {
-        "min": 14,
-        "max": 20,
-        "perLevel": 4
+        "min": 28,
+        "max": 40,
+        "perLevel": 8
       },
       "flatScale": 1,
       "minion": {
@@ -1430,9 +1430,9 @@
       "color": "#a0703a",
       "desc": "Gọi gấu nhiều máu, khiêu khích quái quanh nó (quái quay sang đánh gấu) và vả gây sát thương vùng nhỏ. Cấp kỹ năng 10 gọi thêm 1 gấu.",
       "damage": {
-        "min": 16,
-        "max": 24,
-        "perLevel": 6
+        "min": 32,
+        "max": 48,
+        "perLevel": 12
       },
       "flatScale": 1,
       "minion": {
@@ -1616,9 +1616,9 @@
       "color": "#6a6a8a",
       "desc": "Gọi đàn quạ bay quanh bạn, mổ quái gần. Nhỏ, yếu nhưng đông: 3 con, thêm 1 con ở cấp kỹ năng 5, 10, 15.",
       "damage": {
-        "min": 4,
-        "max": 7,
-        "perLevel": 1.6
+        "min": 8,
+        "max": 14,
+        "perLevel": 3.2
       },
       "flatScale": 0.15,
       "minion": {
@@ -2113,8 +2113,8 @@
         "dmgMult": 3
       },
       "damage": {
-        "min": 250,
-        "max": 350,
+        "min": 500,
+        "max": 700,
         "perLevel": 0
       },
       "flatScale": 1,
@@ -2155,8 +2155,8 @@
         "hpMult": 15
       },
       "damage": {
-        "min": 120,
-        "max": 160,
+        "min": 240,
+        "max": 320,
         "perLevel": 0
       },
       "flatScale": 1,

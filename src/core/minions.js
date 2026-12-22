@@ -395,6 +395,7 @@ export const MinionMixin = {
     const p = this.player;
     const m = this.spawnMinion(sk, lvl, clamp(p.x + 40, 20, this.W - 20), clamp(p.y, 20, this.H - 20));
     m.kind = 'spirit';
+    m.phantom = !!sp.phantom; // bóng sói của Thần Khí: không tính là Sói Linh Hồn của bộ SSR
     m.special = true;
     m.r = sk.minion.radius * 1.6;
     m.maxHp = m.hp = this.minionMaxHp(sk, lvl) * sp.hpMult;
@@ -403,7 +404,7 @@ export const MinionMixin = {
     m.cleave = sp.cleave;
     if (!sp.persistent) m.ttl = sp.duration; // persistent: sống đến khi hết máu
     this.addFx({ kind: 'nova', x: m.x, y: m.y, dur: 0.6, r: 90, color: '#9fd8ff' });
-    this.showBanner('Sói Linh Hồn xuất hiện!', 1.5);
+    this.showBanner(sp.phantom ? 'Bóng sói Vạn Thú xuất hiện!' : 'Sói Linh Hồn xuất hiện!', 1.5);
     return m;
   },
 

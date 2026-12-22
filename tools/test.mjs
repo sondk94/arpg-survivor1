@@ -839,6 +839,35 @@ t('Mũ, áo, găng, giày, thắt lưng: mọi đồ gốc có giáp gốc và t
   assert.ok(sawHi);
 });
 
+t('Rune Huyết: +2% hút máu; Rune Thần: thêm +25% sát thương thú triệu hồi; rune đã khảm cập nhật khi nạp', () => {
+  const R = data.runes.byId;
+  for (const side of ['weapon', 'armor']) {
+    assert.deepEqual(R.r_blood[side], { leechPct: 2 });
+    assert.equal(R.r_god[side].summonDmgPct, 25);
+  }
+  assert.deepEqual(R.r_god.weapon, { allSkills: 1, summonDmgPct: 25 });
+  assert.deepEqual(R.r_god.armor, { resAll: 10, summonDmgPct: 25 });
+  // khảm vào vũ khí và mũ: chỉ số vào đúng món
+  const ch = P.createCharacter(data, 'summoner');
+  const mk = (type) => { const it = I.generateItem(new RNG(8), data, 20, { rarity: 'normal', type }); it.sockets = 2; it.runes = []; return it; };
+  const wpn = mk('weapon'), head = mk('head');
+  for (const [it, id] of [[wpn, 'r_blood'], [wpn, 'r_god'], [head, 'r_blood']]) { ch.inventory[0] = I.generateRune(new RNG(1), data, 1, id); assert.equal(I.insertRune(ch, 0, it, data), 'ok'); }
+  assert.equal(I.itemStats(wpn).leechPct, 2);
+  assert.equal(I.itemStats(wpn).summonDmgPct, 25);
+  assert.equal(I.itemStats(head).leechPct, 2);
+  // hút máu tính vào chỉ số nhân vật (có trần chung 20%)
+  ch.level = 99; ch.attrs.str = 300; // đủ cấp và sức mạnh để đồ không bị vô hiệu
+  ch.equipment.weapon = wpn; ch.equipment.head = head;
+  const st = P.computeStats(ch, data);
+  assert.ok(Math.abs(st.leech - 0.04) < 1e-9, st.leech);
+  assert.ok(st.summonDmgPct >= 0.25);
+  // đồ cũ đã khảm rune theo số liệu cũ: nạp lại thì lấy số liệu mới
+  const old = JSON.parse(JSON.stringify(wpn));
+  old.runes = [{ id: 'r_blood', stats: { hpOnKill: 2 } }, { id: 'r_god', stats: { allSkills: 1 } }];
+  I.upgradeLegacyItem(old, data);
+  assert.deepEqual(old.runes.map((r) => r.stats), [{ leechPct: 2 }, { allSkills: 1, summonDmgPct: 25 }]);
+});
+
 t('Giáp gốc tăng theo cấp đồ: 4% mỗi cấp vượt yêu cầu (tối đa +400%), Độc nhất ×1,6, đồ bộ ×1,1', () => {
   const A = data.items.ilvlScaling.armor;
   assert.deepEqual([A.perLevel, A.max, A.rarityMult.unique, A.rarityMult.set], [0.04, 4, 1.6, 1.1]);
@@ -2050,6 +2079,168 @@ t('Lưu nhân vật: Vô Tận và công tắc biến thể được giữ khi x
   assert.deepEqual([bad.endless.best, bad.endless.bestTime, bad.mutatorsOn], [0, 0, true]);
 });
 
+// ---------- Thần Khí: 3 vũ khí Độc nhất siêu mạnh ----------
+{
+  const MYTH = [['mage', 'tam_nguyen_staff', 'void_staff', 'staff', 'triNova'], ['warrior', 'huyet_nguyet_blade', 'titan_blade', 'greatsword', 'bloodMoon'], ['summoner', 'van_thu_totem', 'primal_totem', 'totem', 'phantomWolf']];
+  const CLS2 = { mage: { physical: false, trees: ['fire', 'cold', 'lightning'] }, warrior: { physical: true, trees: ['shout', 'blood', 'weapon'] }, summoner: { physical: 'summon', trees: ['pack', 'beast', 'swarm'] } };
+  const mythicEq = (cls) => { const ch = P.createCharacter(data, cls); ch.level = 99; ch.attrs.str = 400; ch.equipment.weapon = I.generateMythic(new RNG(5), data, 99, cls); return ch; };
+
+  t('Thần Khí: mỗi lớp một vũ khí Độc nhất cố định, có màu riêng, hiệu ứng đặc biệt và không rơi ngẫu nhiên', () => {
+    for (const [cls, id, base, family, sp] of MYTH) {
+      const u = data.items.uniquesById[id];
+      assert.ok(u && u.mythic && u.class === cls && u.base === base && u.req === 50 && u.sockets === 2);
+      assert.equal(require_look(base), family);
+      assert.ok(/^#[0-9a-f]{6}$/i.test(u.look.color) && u.look.aura);
+      assert.equal(u.special.id, sp);
+      assert.ok(u.special.desc.length > 30);
+    }
+    assert.deepEqual(data.items.drops.mythic, { chance: 0.02, difficulties: ['abyss', 'endless'], milestones: [10, 20, 30], minLevel: 50 });
+    const r = new RNG(1);
+    for (let i = 0; i < 3000; i++) assert.ok(!I.generateItem(r, data, 99, { rarity: 'unique', type: 'weapon', classId: 'mage' }).mythic);
+    for (const [, id, , , ] of MYTH) for (const lvl of [60, 99]) for (let i = 0; i < 100; i++) assert.notEqual(I.generateItem(r, data, lvl, { rarity: 'unique' }).unique, id);
+  });
+  function require_look(base) { return { void_staff: 'staff', titan_blade: 'greatsword', primal_totem: 'totem' }[base]; }
+
+  t('Thần Khí: chỉ số cố định, giảm dần ở cấp đồ thấp, nạp lại lấy số liệu hiện hành, màu riêng', () => {
+    for (const [cls, id] of MYTH.map((m) => m.slice(0, 2))) {
+      const def = data.items.uniquesById[id];
+      const full = I.generateMythic(new RNG(2), data, 99, cls);
+      assert.deepEqual(full.stats, def.stats);
+      assert.equal(full.power, 1);
+      assert.equal(full.sockets, 2);
+      assert.ok(I.isMythic(full, data) && I.itemColor(full, data) === def.look.color);
+      assert.equal(I.generateMythic(new RNG(2), data, 90, cls).power, 1);
+      const low = I.generateMythic(new RNG(2), data, 60, cls);
+      assert.ok(low.power < 1 && low.power >= 0.55 && low.stats.spellDmgPct === undefined ? true : low.stats[Object.keys(def.stats)[0]] < def.stats[Object.keys(def.stats)[0]]);
+      // đồ đã lưu với chỉ số cũ: nạp lại thì lấy số liệu mới, không bị cộng thêm dòng ngẫu nhiên
+      const old = JSON.parse(JSON.stringify(full)); old.stats = { str: 1 }; delete old.uniqueV2;
+      I.upgradeLegacyItem(old, data);
+      assert.deepEqual(old.stats, def.stats);
+    }
+    assert.ok(!I.isMythic(I.generateItem(new RNG(3), data, 50, { rarity: 'unique' }), data));
+    assert.equal(I.itemColor(I.generateItem(new RNG(3), data, 50, { rarity: 'rare' }), data), data.items.rarities.rare.color);
+    assert.equal(I.generateMythic(new RNG(1), data, 99, 'mage', 'van_thu_totem').name, 'Đồ Đằng Vạn Thú');
+  });
+
+  t('Thần Khí mạnh khoảng gấp 3 vũ khí tốt nhất hiện có ở cấp đồ 99 (theo điểm đồ), cho mọi lớp', () => {
+    for (const [cls] of MYTH) {
+      const best = (it) => Math.max(...CLS2[cls].trees.map((tr) => I.itemScore(it, tr, CLS2[cls].physical, data)));
+      let top = 0;
+      for (const rarity of ['unique', 'set', 'ssr']) for (let s = 0; s < 120; s++) top = Math.max(top, best(I.generateItem(new RNG(40 + s), data, 99, { rarity, type: 'weapon', classId: cls, tree: CLS2[cls].trees[s % 3] })));
+      const my = best(I.generateMythic(new RNG(1), data, 99, cls));
+      assert.ok(my >= top * 2.9, `${cls}: Thần Khí ${my.toFixed(0)} vs tốt nhất ${top.toFixed(0)}`);
+    }
+  });
+
+  t('Thần Khí đang mặc: chỉ số vào nhân vật và hiệu ứng đặc biệt có trong specials; chưa đủ cấp thì không có hiệu ứng', () => {
+    const st = P.computeStats(mythicEq('mage'), data);
+    assert.ok(st.spellDmgPct >= 4.5 && st.specials.triNova.interval === 6);
+    assert.ok(P.computeStats(mythicEq('warrior'), data).specials.bloodMoon && P.computeStats(mythicEq('warrior'), data).leech > 0.09);
+    assert.ok(P.computeStats(mythicEq('summoner'), data).specials.phantomWolf);
+    const low = mythicEq('mage'); low.level = 10;
+    assert.ok(!P.computeStats(low, data).specials.triNova, 'chưa đủ cấp 50');
+  });
+
+  t('Tam Nguyên Cộng Hưởng: kỹ năng sát thương kế tiếp nổ ba nguyên tố, rồi hồi chiêu 6 giây', () => {
+    const c = mythicEq('mage'); c.skills.fireball = 5; c.slots = ['fireball', null, null, null];
+    const g = new Game(data, c, { seed: 4, headless: true });
+    g.events = []; g.updateSpawner = () => {}; g.player.hp = g.stats.maxHp = 1e12;
+    const e = g.spawnEnemy('zombie', g.player.x + 100, g.player.y); e.hp = e.maxHp = 1e15; e.speed = 0; e.contact = 0;
+    g.update(1 / 60); // cập nhật lưới quái để vùng nổ tìm thấy mục tiêu
+    const sk = data.skills.fireball;
+    assert.ok(g.castSkill(sk, 5));
+    const first = { ...g.dmgByElement };
+    assert.ok(first.cold > 0 && first.lightning > 0 && first.fire > 0, JSON.stringify(first));
+    assert.ok(g.triNovaT > 5.9);
+    const cold0 = g.dmgByElement.cold;
+    g.castSkill(sk, 5); // còn hồi chiêu: không nổ thêm
+    assert.equal(g.dmgByElement.cold, cold0);
+    // chạy 13 giây (kỹ năng tự bắn liên tục): vòng Tam Nguyên chỉ nổ mỗi 6 giây, tức khoảng 2 lần nữa
+    let novas = 0;
+    g.onSkillCast = (s, l) => { const before = g.triNovaT; Game.prototype.onSkillCast.call(g, s, l); if (before <= 0 && g.triNovaT > 5.9) novas++; };
+    for (let i = 0; i < 60 * 13; i++) g.update(1 / 60);
+    assert.ok(novas >= 2 && novas <= 3, `số lần nổ ${novas}`);
+    assert.ok(g.dmgByElement.cold > cold0);
+  });
+
+  t('Huyết Nguyệt: chí mạng hồi máu; mỗi 5 đòn tung vầng trăng máu quanh người', () => {
+    const g = new Game(data, mythicEq('warrior'), { seed: 6, headless: true });
+    g.events = []; g.updateSpawner = () => {};
+    const bm = g.stats.specials.bloodMoon;
+    g.stats.critChance = 1;
+    const near = g.spawnEnemy('zombie', g.player.x + 60, g.player.y); near.hp = near.maxHp = 1e15; near.speed = 0; near.contact = 0;
+    const far = g.spawnEnemy('zombie', g.player.x + 150, g.player.y); far.hp = far.maxHp = 1e15; far.speed = 0; far.contact = 0;
+    g.update(1 / 60);
+    g.player.hp = g.stats.maxHp * 0.5;
+    const h0 = g.player.hp;
+    g.damageEnemy(near, 100, 'physical', { noAdds: true });
+    assert.ok(g.player.hp - h0 >= g.stats.maxHp * bm.healPct * 0.99 + 1, 'hồi 3% máu tối đa khi chí mạng');
+    const f0 = far.hp;
+    for (let i = 0; i < bm.everyHits - 1; i++) g.damageEnemy(near, 100, 'physical', { noAdds: true });
+    assert.ok(far.hp < f0, 'quái xa 150 px cũng dính vầng trăng máu');
+    assert.ok(g.bloodIcd > 0);
+    // đang hồi chiêu thì không tung tiếp
+    const f1 = far.hp;
+    for (let i = 0; i < 10; i++) g.damageEnemy(near, 100, 'physical', { noAdds: true });
+    assert.equal(far.hp, f1);
+  });
+
+  t('Linh Hồn Vạn Thú: mỗi 10 giây gọi bóng sói tồn tại 6 giây, không lẫn với Sói Linh Hồn của bộ SSR', () => {
+    const g = new Game(data, mythicEq('summoner'), { seed: 8, headless: true });
+    g.events = []; g.updateSpawner = () => {}; g.player.hp = g.stats.maxHp = 1e12;
+    const e = g.spawnEnemy('zombie', g.player.x + 150, g.player.y); e.hp = e.maxHp = 1e15; e.speed = 0; e.contact = 0;
+    for (let i = 0; i < 60 * 9.5; i++) g.update(1 / 60);
+    assert.ok(!g.minions.some((m) => m.kind === 'spirit'));
+    for (let i = 0; i < 60 * 1; i++) g.update(1 / 60);
+    const w = g.minions.find((m) => m.kind === 'spirit');
+    assert.ok(w && w.phantom && w.dmgScale === 3);
+    for (let i = 0; i < 60 * 7; i++) g.update(1 / 60);
+    assert.ok(!g.minions.some((m) => m.kind === 'spirit' && !m.dead), 'hết 6 giây thì biến mất');
+    // bộ SSR cùng lúc: sói linh hồn của bộ vẫn gọi riêng
+    g.stats.specials = { ...g.stats.specials, spiritWolf: { interval: 25, duration: 12, dmgMult: 3, hpMult: 3, taunt: 220, cleave: 90, persistent: true, respawn: 15 } };
+    g.specialT.spiritWolf = Infinity; g.specialT.phantomWolf = 0;
+    g.update(1 / 60);
+    assert.ok(g.minions.some((m) => m.kind === 'spirit' && !m.phantom));
+  });
+
+  t('Rơi Thần Khí: ngẫu nhiên ở Vực Thẳm và Vô Tận (chỉ đúng lớp, cần cấp 50), chắc chắn ở tầng 10, 20, 30 lần đầu', () => {
+    const M = data.items.drops.mythic;
+    const open = (cls, opts, level = 99, setup = null) => {
+      const c = P.createCharacter(data, cls); c.level = level;
+      if (setup) setup(c);
+      const g = new Game(data, c, { seed: 77, headless: true, ...opts });
+      g.spawnBoss(g.endlessTier ? 'swamp_lord' : 'swamp_lord'); g.killEnemy(g.boss, 'fire');
+      g.openChest(g.pickups.find((k) => k.kind === 'chest'));
+      return g.pickups.filter((k) => k.kind === 'item' && k.item.mythic).map((k) => k.item);
+    };
+    const old = M.chance;
+    try {
+      M.chance = 1;
+      assert.equal(open('mage', { difficulty: 'abyss', mapId: '1-1' }).length, 1);
+      assert.equal(open('mage', { difficulty: 'abyss', mapId: '1-1' })[0].unique, 'tam_nguyen_staff');
+      assert.equal(open('warrior', { difficulty: 'abyss', mapId: '1-1' })[0].unique, 'huyet_nguyet_blade');
+      assert.equal(open('summoner', { endlessTier: 3 })[0].unique, 'van_thu_totem');
+      for (const d of ['normal', 'nightmare', 'hell']) assert.equal(open('mage', { difficulty: d, mapId: '1-1' }).length, 0, d);
+      assert.equal(open('mage', { difficulty: 'abyss', mapId: '1-1' }, 49).length, 0, 'cần cấp 50');
+      M.chance = 0;
+      assert.equal(open('mage', { difficulty: 'abyss', mapId: '1-1' }).length, 0);
+      // mốc tầng: chắc chắn ở lần đầu qua tầng 10, 20, 30
+      for (const tier of [10, 20, 30]) assert.equal(open('warrior', { endlessTier: tier }).length, 1, `tầng ${tier}`);
+      for (const tier of [1, 9, 11, 25]) assert.equal(open('warrior', { endlessTier: tier }).length, 0, `tầng ${tier}`);
+      assert.equal(open('warrior', { endlessTier: 10 }, 99, (c) => { c.endless = { best: 10, bestTime: 1 }; }).length, 0, 'qua lại tầng đã qua thì không có');
+    } finally { M.chance = old; }
+    // tỉ lệ thật xấp xỉ 2%
+    let got = 0;
+    for (let s = 0; s < 500; s++) {
+      const c = P.createCharacter(data, 'mage'); c.level = 99;
+      const g = new Game(data, c, { seed: 5000 + s, headless: true, difficulty: 'abyss', mapId: '1-1' });
+      g.spawnBoss('swamp_lord'); g.killEnemy(g.boss, 'fire'); g.openChest(g.pickups.find((k) => k.kind === 'chest'));
+      if (g.pickups.some((k) => k.kind === 'item' && k.item.mythic)) got++;
+    }
+    assert.ok(got >= 2 && got <= 25, `Vực Thẳm: ${got}/500`);
+  });
+}
+
 // Nạp các file giao diện để bắt lỗi cú pháp (vd. khai báo trùng tên biến) mà các kiểm tra lõi không chạm tới.
 for (const f of ['render', 'panel', 'sprites', 'skilltext', 'tooltip', 'debug', 'input', 'telemetry', 'look']) {
   try { await import(`../src/ui/${f}.js`); n++; console.log(`ok - nạp được src/ui/${f}.js`); }
@@ -2065,6 +2256,8 @@ for (const f of ['render', 'panel', 'sprites', 'skilltext', 'tooltip', 'debug', 
   globalThis.window = { devicePixelRatio: 1, innerWidth: 900, innerHeight: 600 };
   globalThis.OffscreenCanvas = class { constructor(w, h) { this.width = w; this.height = h; } getContext() { return mkCtx(); } };
   const { Renderer } = await import('../src/ui/render.js');
+  const { appearance: appearanceOf0 } = await import('../src/ui/look.js');
+  const appearanceOf = (c) => appearanceOf0(c, data);
   const canvas = { getContext: () => mkCtx(), style: {}, width: 0, height: 0 };
   const rend = new Renderer(canvas);
   const ui = { debugVisible: false, debug: false, debugHud: false, fps: 60, timeScale: 1, bot: false, god: false, showDamage: true, resume: 0, joy: null };
@@ -2090,6 +2283,28 @@ for (const f of ['render', 'panel', 'sprites', 'skilltext', 'tooltip', 'debug', 
         assert.ok(kinds.has('blast') || kinds.has('kitshot'), [...kinds].join(','));
       }
       for (const m of mobs) assert.ok(rend.sprites.get(m, 'normal', 0, false), `sprite ${m}`);
+    });
+  }
+  // Thần Khí: hào quang quanh người, hiệu ứng trên vũ khí, cột sáng khi rơi và khung chân dung
+  const sp = await import('../src/ui/sprites.js');
+  for (const cls of ['mage', 'warrior', 'summoner']) {
+    t(`Vẽ không lỗi: Thần Khí của ${cls} (hào quang, vũ khí, cột sáng khi rơi, chân dung)`, () => {
+      const c = P.createCharacter(data, cls); c.level = 99; c.attrs.str = 400;
+      c.equipment.weapon = I.generateMythic(new RNG(2), data, 99, cls);
+      const g = new Game(data, c, { seed: 3, headless: true, difficulty: 'abyss', mapId: '1-1' });
+      g.events = []; g.updateSpawner = () => {}; g.player.hp = g.stats.maxHp = 1e12;
+      g.spawnEnemy('zombie', g.player.x + 120, g.player.y).speed = 0;
+      g.dropItem(g.player.x + 80, g.player.y + 20, I.generateMythic(new RNG(4), data, 99, cls));
+      g.dropItem(g.player.x - 80, g.player.y + 20, I.generateItem(new RNG(4), data, 99, { rarity: 'unique' }));
+      for (let i = 0; i < 240; i++) { g.update(1 / 60); if (i % 4 === 0) rend.draw(g, ui); }
+      const look = appearanceOf(c);
+      assert.ok(look.mythic && look.mythic.aura === data.items.uniquesById[c.equipment.weapon.unique].look.aura);
+      assert.equal(look.weaponGlow, look.mythic.color);
+      // cả hai lớp (sau và trước người) và vũ khí đều vẽ được, kể cả khung chân dung ở làng
+      for (const back of [true, false]) sp.drawMythicAura(mkCtx(), look.mythic, 100, 100, 20, 1.3, 1, back);
+      for (const fam of ['staff', 'greatsword', 'totem']) sp.drawWeapon(mkCtx(), fam, 20, look.weaponGlow, look.mythic);
+      sp.drawPortrait({ getContext: () => mkCtx(), width: 120, height: 150 }, cls, look);
+      assert.equal(I.itemColor(c.equipment.weapon, data), look.mythic.color);
     });
   }
 }

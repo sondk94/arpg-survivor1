@@ -59,10 +59,10 @@
       "dropIlvl": 8,
       "color": "#e0504a",
       "weapon": {
-        "hpOnKill": 2
+        "leechPct": 2
       },
       "armor": {
-        "maxHp": 20
+        "leechPct": 2
       }
     },
     {
@@ -111,10 +111,12 @@
       "dropIlvl": 30,
       "color": "#ffd76a",
       "weapon": {
-        "allSkills": 1
+        "allSkills": 1,
+        "summonDmgPct": 25
       },
       "armor": {
-        "resAll": 10
+        "resAll": 10,
+        "summonDmgPct": 25
       }
     },
     {

@@ -189,7 +189,7 @@ export class Panel {
     const total = L.sumValue(ch, idx, data, mode === 'sell' ? I.sellValue : I.salvageValue);
     const names = idx.slice(0, 12).map((i) => {
       const it = ch.inventory[i];
-      return `<span style="color:${it.type === 'rune' ? data.runes.byId[it.rune].color : data.items.rarities[it.rarity].color}">${esc(it.name)}</span>`;
+      return `<span style="color:${I.itemColor(it, data)}">${esc(it.name)}</span>`;
     }).join(', ') + (idx.length > 12 ? ` và ${idx.length - 12} món khác` : '');
     const verb = mode === 'sell' ? 'Bán' : 'Phân giải';
     this.pendingBulk = { mode, idx };
@@ -254,7 +254,7 @@ export class Panel {
     const bb = this.ch.buyback || [];
     if (!bb.length) return '';
     return `<div class="bulkbar"><h5>Mua lại (${bb.length} món bán gần nhất)</h5><div class="bb-list">${bb.map((b, i) =>
-      `<div><span style="color:${b.item.type === 'rune' ? this.data.runes.byId[b.item.rune].color : this.data.items.rarities[b.item.rarity].color}">${esc(b.item.name)}</span><button data-buyback="${i}" ${this.ch.gold >= b.price ? '' : 'disabled'}>Mua ${b.price}</button></div>`).join('')}</div></div>`;
+      `<div><span style="color:${I.itemColor(b.item, this.data)}">${esc(b.item.name)}</span><button data-buyback="${i}" ${this.ch.gold >= b.price ? '' : 'disabled'}>Mua ${b.price}</button></div>`).join('')}</div></div>`;
   }
 
   doubleAction() {
@@ -693,8 +693,10 @@ export class Panel {
         Object.entries(set.special || {}).map(([need, sp]) => `<div class="tset sp ${n >= Number(need) ? 'on' : ''}">đủ ${need}: ${esc(sp.desc)}</div>`).join('');
     }
     const pw = it.power > 1.0005 ? ` · sức mạnh +${Math.round((it.power - 1) * 100)}%` : '';
-    return `<div class="tcard" style="--rc:${R.color}">
-      <div class="tn">${esc(it.name)} ${vtxt}</div>
+    const myDef = I.isMythic(it, data) ? data.items.uniquesById[it.unique] : null;
+    const mythicl = myDef ? `<div class="tmythic">★ Thần Khí · ${esc(data.classes[myDef.class]?.short || '')}</div><div class="tset sp on">${esc(myDef.special.desc)}</div>` : '';
+    return `<div class="tcard ${myDef ? 'mythic' : ''}" style="--rc:${I.itemColor(it, data)}">
+      <div class="tn">${esc(it.name)} ${vtxt}</div>${mythicl}
       <div class="ts">${it.rarity === 'ssr' ? `${esc(data.items.setsById[it.set]?.class ? data.classes[data.items.setsById[it.set].class].short : '')} · ` : ''}${esc(it.baseName)} · ${esc(R.name)} · cấp đồ ${it.ilvl}${pw} · <span class="${lvlOk ? '' : 'bad'}">cần cấp ${it.req.level}</span>${it.req.str ? ` · <span class="${strOk ? '' : 'bad'}">${it.req.str} Sức mạnh</span>` : ''}</div>
       ${wline}${lines}
       ${lost.length ? `<div class="tl lost">mất: ${esc(lost.join(', '))}</div>` : ''}
@@ -743,7 +745,7 @@ export class Panel {
     const ch = this.ch;
     const sel = this.sel && this.sel.where === where && String(this.sel.key) === String(key);
     if (!it) return `<div class="cell empty ${sel ? 'sel' : ''}" data-cell="${where}:${key}">${label ? `<span>${esc(label)}</span>` : ''}</div>`;
-    const col = it.type === 'rune' ? this.data.runes.byId[it.rune].color : this.data.items.rarities[it.rarity].color;
+    const col = I.itemColor(it, this.data);
     const ok = I.meetsReq(it, ch.level, I.totalStr(ch));
     const dots = it.sockets ? `<span class="sk">${Array.from({ length: it.sockets }, (_, i) => `<i class="${it.runes?.[i] ? 'full' : ''}" style="${it.runes?.[i] ? `--ruc:${this.data.runes.byId[it.runes[i].id].color}` : ''}"></i>`).join('')}</span>` : '';
     // So sánh với đồ đang mặc: ↑ tốt hơn, ↓ kém hơn, ✕ sai lớp hoặc chưa đủ yêu cầu.
@@ -751,7 +753,7 @@ export class Panel {
     const vb = v === 'up' ? '<b class="vd up" title="Tốt hơn đồ đang mặc">↑</b>' : v === 'down' ? '<b class="vd down" title="Kém hơn đồ đang mặc">↓</b>' : v === 'cant' ? `<b class="vd cant" title="${L.wrongClass(it, ch) ? 'Đồ của lớp khác' : 'Chưa đủ yêu cầu'}">✕</b>` : '';
     const flags = `${it.locked ? '<b class="lk" title="Đã khoá">🔒</b>' : ''}${it.junk ? '<b class="jk" title="Rác: tự bán khi về làng">🗑</b>' : ''}`;
     const qty = I.runeQty(it) > 1 ? `<b class="qty">×${I.runeQty(it)}</b>` : '';
-    return `<div class="cell ${sel ? 'sel' : ''} ${ok ? '' : 'unmet'} ${it.junk ? 'junk' : ''} ${it.rarity === 'ssr' ? 'ssr' : ''}" data-cell="${where}:${key}" style="--rc:${col}">
+    return `<div class="cell ${sel ? 'sel' : ''} ${ok ? '' : 'unmet'} ${it.junk ? 'junk' : ''} ${it.rarity === 'ssr' ? 'ssr' : ''} ${it.mythic ? 'mythic' : ''}" data-cell="${where}:${key}" style="--rc:${col}">
       <span class="ic">${esc(typeIcon(it.type))}</span><span class="nm">${esc(it.name)}</span>${dots}${vb}${flags}${qty}</div>`;
   }
 
@@ -820,7 +822,7 @@ export class Panel {
       if (s.where === 'inv' && !this.village && !it.locked) btn.push('<button data-act="drop" class="ghost">Vứt bỏ</button>');
       if (s.where === 'inv' && !it.locked && it.type !== 'rune' && it.rarity !== 'ssr') btn.push(`<button data-salvage>Tách mảnh (+${I.salvageValue(it, data)} mảnh)</button>`);
       if (s.where !== 'stash') btn.push(`<button data-act="lock" class="ghost">${it.locked ? 'Mở khoá' : '🔒 Khoá'}</button>`);
-      const col = it.type === 'rune' ? data.runes.byId[it.rune].color : data.items.rarities[it.rarity].color;
+      const col = I.itemColor(it, data);
       detail = `<div class="sel-item" data-tipcell="${s.where}:${s.key}" style="--rc:${col}"><b>${esc(it.name)}${I.runeQty(it) > 1 ? ` ×${I.runeQty(it)}` : ''}</b><small>rê chuột vào đây hoặc vào ô đồ để xem chỉ số</small></div><div class="item-btns">${btn.join('')}</div>${tools}`;
     }
     let stashHtml = '';

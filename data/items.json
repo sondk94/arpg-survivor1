@@ -201,6 +201,19 @@
       "ownClass": 0.7,
       "req": 60,
       "sockets": 1
+    },
+    "mythic": {
+      "chance": 0.02,
+      "difficulties": [
+        "abyss",
+        "endless"
+      ],
+      "milestones": [
+        10,
+        20,
+        30
+      ],
+      "minLevel": 50
     }
   },
   "stats": {
@@ -3161,6 +3174,124 @@
         "coldSkills": 1,
         "spellDmgPct": 12
       }
+    },
+    {
+      "id": "tam_nguyen_staff",
+      "name": "Trượng Tam Nguyên",
+      "base": "void_staff",
+      "req": 50,
+      "mythic": true,
+      "class": "mage",
+      "sockets": 2,
+      "stats": {
+        "spellDmgPct": 450,
+        "fireDmgPct": 180,
+        "coldDmgPct": 180,
+        "lightningDmgPct": 180,
+        "allSkills": 6,
+        "fireSkills": 6,
+        "coldSkills": 6,
+        "lightningSkills": 6,
+        "maxMana": 300,
+        "ene": 150,
+        "cdSpeedPct": 35,
+        "critChance": 18,
+        "resAll": 30
+      },
+      "look": {
+        "color": "#8a6cff",
+        "color2": "#ff7a2a",
+        "color3": "#7fd8ff",
+        "color4": "#ffe45a",
+        "aura": "tam_nguyen"
+      },
+      "special": {
+        "id": "triNova",
+        "interval": 6,
+        "mult": 1.2,
+        "radius": 240,
+        "desc": "Tam Nguyên Cộng Hưởng: mỗi 6 giây, kỹ năng sát thương kế tiếp nổ thêm ba vòng Lửa, Băng, Sấm quanh bạn (mỗi vòng bằng 120% đòn đó)."
+      }
+    },
+    {
+      "id": "huyet_nguyet_blade",
+      "name": "Kiếm Huyết Nguyệt",
+      "base": "titan_blade",
+      "req": 50,
+      "mythic": true,
+      "class": "warrior",
+      "sockets": 2,
+      "stats": {
+        "physDmgPct": 450,
+        "weaponDmgPct": 250,
+        "addPhys": 280,
+        "allSkills": 5,
+        "bloodSkills": 6,
+        "shoutSkills": 6,
+        "weaponSkills": 6,
+        "leechPct": 10,
+        "hpOnKill": 25,
+        "critChance": 18,
+        "str": 160,
+        "vit": 120,
+        "resAll": 20
+      },
+      "look": {
+        "color": "#d6203a",
+        "color2": "#ff6a3a",
+        "color3": "#3a0a12",
+        "aura": "huyet_nguyet"
+      },
+      "special": {
+        "id": "bloodMoon",
+        "healPct": 0.03,
+        "healIcd": 0.4,
+        "everyHits": 5,
+        "crescentMult": 1.5,
+        "radius": 210,
+        "icd": 1.2,
+        "desc": "Huyết Nguyệt: đòn chí mạng hồi 3% máu tối đa; cứ 5 đòn lại tung một vầng trăng máu quanh người gây 150% sát thương đòn đó."
+      }
+    },
+    {
+      "id": "van_thu_totem",
+      "name": "Đồ Đằng Vạn Thú",
+      "base": "primal_totem",
+      "req": 50,
+      "mythic": true,
+      "class": "summoner",
+      "sockets": 2,
+      "stats": {
+        "summonDmgPct": 540,
+        "summonHpPct": 250,
+        "allSkills": 5,
+        "packSkills": 6,
+        "beastSkills": 6,
+        "swarmSkills": 6,
+        "ene": 200,
+        "leechPct": 8,
+        "maxMana": 260,
+        "cdSpeedPct": 30,
+        "vit": 120,
+        "resAll": 25
+      },
+      "look": {
+        "color": "#3fd16a",
+        "color2": "#f5c542",
+        "color3": "#bfffd0",
+        "aura": "van_thu"
+      },
+      "special": {
+        "id": "phantomWolf",
+        "interval": 10,
+        "duration": 6,
+        "dmgMult": 3,
+        "hpMult": 3,
+        "taunt": 220,
+        "cleave": 90,
+        "phantom": true,
+        "desc": "Linh Hồn Vạn Thú: mỗi 10 giây triệu hồi một bóng sói linh hồn khổng lồ trong 6 giây (khiêu khích quái, cắn lan, sát thương 300% Sói Đầu Đàn)."
+      }
     }
   ],
   "socketChance": {
@@ -3979,7 +4110,11 @@
         90,
         3
       ]
-    ]
+    ],
+    "mythic": {
+      "minPower": 0.55,
+      "fullAt": 90
+    }
   },
   "setLines": {
     "skillLevels": 3,

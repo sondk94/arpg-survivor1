@@ -789,7 +789,7 @@ class App {
     const nm = r.nextMapUnlocked && data.maps[r.nextMapUnlocked];
     const lines = [];
     if (r.result === 'win') {
-      if (r.chestLoot) lines.push(`<div class="chest">🎁 Rương: ${r.chestLoot.map((x) => `<b style="color:${x.rune ? data.runes.byId[x.rune].color : data.items.rarities[x.rarity].color}">${esc(x.name)}</b>`).join(', ')}${r.chestShards ? ` · +${r.chestShards} mảnh` : ''}</div>`);
+      if (r.chestLoot) lines.push(`<div class="chest">🎁 Rương: ${r.chestLoot.map((x) => `<b style="color:${x.color || (x.rune ? data.runes.byId[x.rune].color : data.items.rarities[x.rarity].color)}">${esc(x.name)}</b>`).join(', ')}${r.chestShards ? ` · +${r.chestShards} mảnh` : ''}</div>`);
       if (r.endless) lines.push(`<div class="chest big">∞ Qua Tầng ${r.endless.tier}!${r.endless.newBest ? ' Kỷ lục mới của nhân vật này.' : ''} Tầng sau: quái mạnh hơn, thêm biến thể.</div>`);
       if (r.newDifficulty) lines.push(`<div class="chest big">🔓 Mở độ khó mới: <b style="color:${data.difficultiesById[r.newDifficulty].color}">${esc(data.difficultiesById[r.newDifficulty].name)}</b>! Quái mạnh hơn nhiều, có kháng nguyên tố; đồ và kinh nghiệm tốt hơn.</div>`);
       if (nm) lines.push(`<div class="chest">🔓 Mở màn <b>${esc(nm.id)} ${esc(nm.name)}</b> (máu quái ×${nm.hpMult.toFixed(2)}).</div>`);
@@ -815,7 +815,7 @@ class App {
       ${lines.join('')}
       ${r.junkSold ? `<div>Đã tự bán ${r.junkSold.n} món đánh dấu rác: +${r.junkSold.gold} vàng.</div>` : ''}
       ${r.autoSold ? `<div>Bộ lọc nhặt đã tự bán ${r.autoSold} món thường.</div>` : ''}
-      <div class="muted">Nhặt được ${(r.itemsPicked || []).length} món, ${r.gold || 0} vàng${loot.length ? ': ' + loot.map((x) => `<span style="color:${data.items.rarities[x.rarity].color}">${esc(x.name)}</span>`).join(', ') : ''}.</div>
+      <div class="muted">Nhặt được ${(r.itemsPicked || []).length} món, ${r.gold || 0} vàng${loot.length ? ': ' + loot.map((x) => `<span style="color:${x.color || data.items.rarities[x.rarity].color}">${esc(x.name)}</span>`).join(', ') : ''}.</div>
     </div>
     ${ovf ? `<h3 class="sec-title">Túi tạm</h3>${ovf}` : ''}
     <div class="vm-btns"><button id="r-next" class="primary">${nextLabel} <small>Enter</small></button><button data-vm-close>Về làng</button></div>`;
@@ -826,7 +826,7 @@ class App {
     const over = this.ch.overflow || [];
     if (!over.length) return '';
     return `<p class="muted" style="margin:0 0 6px;font-size:12px">${over.length} món từ rương thưởng chưa vừa kho đồ. Giữ: cho vào kho đồ, kho đầy thì cho vào rương chung. Đồ trong túi tạm được lưu cho tới khi bạn chọn.</p>
-      <div class="ovf-list">${over.map((it, i) => `<div class="ovf"><span style="color:${it.type === 'rune' ? data.runes.byId[it.rune].color : data.items.rarities[it.rarity].color}">${esc(it.name)}${I.runeQty(it) > 1 ? ` ×${I.runeQty(it)}` : ''}</span><small>cấp đồ ${it.ilvl}</small>
+      <div class="ovf-list">${over.map((it, i) => `<div class="ovf"><span style="color:${I.itemColor(it, data)}">${esc(it.name)}${I.runeQty(it) > 1 ? ` ×${I.runeQty(it)}` : ''}</span><small>cấp đồ ${it.ilvl}</small>
         <button data-ovf-keep="${i}">Giữ</button><button data-ovf-sell="${i}" class="ghost">Bán ${I.sellValue(it, data)}</button></div>`).join('')}</div>
       <div class="row"><button id="ovf-keepall">Giữ hết</button><button id="ovf-sellall" class="ghost">Bán hết (${over.reduce((n, it) => n + I.sellValue(it, data), 0)} vàng)</button></div>`;
   }

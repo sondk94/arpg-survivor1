@@ -2,7 +2,7 @@
 import { RNG } from './rng.js';
 import { Grid } from './grid.js';
 import * as P from './progression.js';
-import { generateItem, generateRune, generateSSR, addToInventory, canAdd } from './items.js';
+import { generateItem, generateRune, generateSSR, generateMythic, itemColor, addToInventory, canAdd } from './items.js';
 import { MinionMixin } from './minions.js';
 import { UltimateMixin } from './ultimates.js';
 import { ChapterMixin } from './chapters.js';
@@ -170,7 +170,9 @@ export class Game {
     this.invFullT = 0;
     this.buffs = []; // { id, dmgPct, armorMult, t }
     // Hiệu ứng bộ SSR.
-    this.specialT = { cataclysm: 0, spiritWolf: Infinity }; // Infinity: Sói Linh Hồn được gọi ngay khi vào trận
+    this.specialT = { cataclysm: 0, spiritWolf: Infinity, phantomWolf: 0 }; // Infinity: Sói Linh Hồn được gọi ngay khi vào trận
+    this.triNovaT = 0; // Thần Khí: hồi chiêu vòng Tam Nguyên
+    this.bloodHits = 0; this.bloodHealT = 0; this.bloodIcd = 0; // Thần Khí: Huyết Nguyệt
     this.undyingCd = 0;
     this.elemHitT = {};
     this.packRageT = 0;
@@ -786,6 +788,29 @@ export class Game {
   }
 
   castSkill(sk, lvl) {
+    const ok = this.castSkillCore(sk, lvl);
+    if (ok) this.onSkillCast(sk, lvl);
+    return ok;
+  }
+
+  // Tam Nguyên Cộng Hưởng (Trượng Tam Nguyên): hết hồi thì kỹ năng sát thương kế tiếp nổ thêm ba vòng Lửa, Băng, Sấm quanh người.
+  onSkillCast(sk, lvl) {
+    const tn = this.stats.specials?.triNova;
+    if (!tn || this.triNovaT > 0 || !sk.damage || !sk.element || sk.kind === 'summon' || sk.kind === 'minionNova') return;
+    this.triNovaT = tn.interval;
+    const p = this.player;
+    const base = this.rollSkill(sk, lvl, this.skillMult(sk)) * tn.mult;
+    const cols = { fire: '#ff7a2a', cold: '#7fd8ff', lightning: '#ffe45a' };
+    let i = 0;
+    for (const el of ['fire', 'cold', 'lightning']) {
+      this.areaDamage(p.x, p.y, tn.radius, () => base, el, { noCrit: false, quiet: true });
+      this.addFx({ kind: 'nova', x: p.x, y: p.y, dur: 0.35 + 0.12 * i, r: tn.radius * (0.6 + 0.2 * i), color: cols[el] });
+      i++;
+    }
+    this.emit({ type: 'shake', amount: 3 });
+  }
+
+  castSkillCore(sk, lvl) {
     switch (sk.kind) {
       case 'projectile': return this.castProjectile(sk, lvl);
       case 'meteor': return this.castMeteor(sk, lvl);
@@ -1170,6 +1195,18 @@ export class Game {
       this.areaDamage(p.x, p.y, wave.radius, () => wd, element, { noCrit: true, noWave: true, quiet: true });
       this.addFx({ kind: 'nova', x: p.x, y: p.y, dur: 0.25, r: wave.radius, color: '#ffd27a' });
     }
+    // Huyết Nguyệt (Kiếm Huyết Nguyệt): chí mạng hồi máu; cứ vài đòn lại tung một vầng trăng máu quanh người.
+    const bm = this.stats.specials?.bloodMoon;
+    if (bm && !opts.noWave) {
+      const p = this.player;
+      if (crit && this.bloodHealT <= 0) { this.bloodHealT = bm.healIcd; p.hp = Math.min(this.stats.maxHp, p.hp + this.stats.maxHp * bm.healPct); }
+      if (++this.bloodHits >= bm.everyHits && this.bloodIcd <= 0) {
+        this.bloodHits = 0; this.bloodIcd = bm.icd;
+        const cd = dmg * bm.crescentMult;
+        this.areaDamage(p.x, p.y, bm.radius, () => cd, 'physical', { noCrit: true, noWave: true, quiet: true });
+        this.addFx({ kind: 'nova', x: p.x, y: p.y, dur: 0.3, r: bm.radius, color: '#d6203a' });
+      }
+    }
     if (e.affixes.includes('stone_skin')) {
       const af = this.data.monsters.elite.affixes.stone_skin;
       if (e.hp > e.maxHp * af.untilHpPct) dmg *= af.damageTakenMult;
@@ -1310,8 +1347,19 @@ export class Game {
     if (this.undyingCd > 0) this.undyingCd -= dt;
     if (this.waveIcd > 0) this.waveIcd -= dt;
     if (this.packRageT > 0) this.packRageT -= dt;
+    if (this.triNovaT > 0) this.triNovaT -= dt;
+    if (this.bloodHealT > 0) this.bloodHealT -= dt;
+    if (this.bloodIcd > 0) this.bloodIcd -= dt;
     const sp = this.stats.specials;
     if (!sp) return;
+    // Linh Hồn Vạn Thú (Đồ Đằng Vạn Thú): định kỳ gọi một bóng sói linh hồn tồn tại ngắn.
+    if (sp.phantomWolf) {
+      this.specialT.phantomWolf += dt;
+      if (this.specialT.phantomWolf >= sp.phantomWolf.interval && this.nearestEnemy(500)) {
+        this.specialT.phantomWolf = 0;
+        this.spawnSpiritWolf(sp.phantomWolf);
+      }
+    }
     if (sp.cataclysm) {
       this.specialT.cataclysm += dt;
       if (this.specialT.cataclysm >= sp.cataclysm.interval && this.castCataclysm(sp.cataclysm)) this.specialT.cataclysm = 0;
@@ -1320,7 +1368,7 @@ export class Game {
       const w = sp.spiritWolf;
       if (w.persistent) {
         // Tồn tại đến khi chết; chết thì sau `respawn` giây gọi lại (không cần có quái gần).
-        if (this.minions.some((m) => !m.dead && m.kind === 'spirit')) {
+        if (this.minions.some((m) => !m.dead && m.kind === 'spirit' && !m.phantom)) {
           this.specialT.spiritWolf = 0; // đang sống: đếm lại từ lúc nó chết
         } else {
           this.specialT.spiritWolf += dt;
@@ -1462,6 +1510,15 @@ export class Game {
       const ssr = generateSSR(this.rng, this.data, ilvl, this.ch.classId, mainTree(this.ch, this.data));
       if (ssr) { items.push(ssr); this.showBanner(`Đồ Thần thoại: ${ssr.name}!`, 4); this.log.ssr = ssr.name; }
     }
+    // Thần Khí (vũ khí Độc nhất siêu mạnh của lớp): rơi ngẫu nhiên ở Vực Thẳm / Vô Tận, và chắc chắn ở các mốc tầng Vô Tận (lần đầu qua tầng).
+    const MY = this.data.items.drops.mythic;
+    if (MY && this.ch.level >= MY.minLevel) {
+      const milestone = this.endlessTier && MY.milestones.includes(this.endlessTier) && first;
+      if (milestone || (MY.difficulties.includes(this.diff.id) && this.rng.next() < MY.chance)) {
+        const my = generateMythic(this.rng, this.data, ilvl, this.ch.classId);
+        if (my) { items.push(my); this.showBanner(`Thần Khí: ${my.name}!`, 5); this.log.mythic = my.name; }
+      }
+    }
     items.forEach((it, i) => {
       const a = (i / items.length) * TAU + 0.3;
       this.dropItem(chest.x + Math.cos(a) * 45, chest.y + Math.sin(a) * 45, it);
@@ -1469,7 +1526,7 @@ export class Game {
     for (let i = 0; i < 3; i++) this.dropGold(chest.x + (i - 1) * 20, chest.y + 25, ilvl, C.goldMult * mult / 3);
     const shards = Math.round(this.rng.range(C.shards[0], C.shards[1]) * mult);
     this.ch.shards = (this.ch.shards || 0) + shards;
-    this.chestLoot = items.map((it) => ({ name: it.name, rarity: it.rarity, rune: it.rune || null }));
+    this.chestLoot = items.map((it) => ({ name: it.name, rarity: it.rarity, rune: it.rune || null, color: itemColor(it, this.data) }));
     this.chestShards = shards;
     this.addText(chest.x, chest.y - 40, `+${shards} mảnh`, '#c9b6ff', 15);
     this.addFx({ kind: 'burst', x: chest.x, y: chest.y, dur: 0.8, r: 120, color: '#ffd76a' });
@@ -2183,8 +2240,8 @@ export class Game {
               k.dead = false; k.mag = false; continue;
             }
           }
-          const col = k.item.type === 'rune' ? this.data.runes.byId[k.item.rune].color : this.data.items.rarities[k.item.rarity].color;
-          this.log.itemsPicked.push({ rarity: k.item.rarity, name: k.item.name, ilvl: k.item.ilvl, t: Math.round(this.time) });
+          const col = itemColor(k.item, this.data);
+          this.log.itemsPicked.push({ rarity: k.item.rarity, name: k.item.name, ilvl: k.item.ilvl, color: col, t: Math.round(this.time) });
           this.addText(p.x, p.y - 48, k.item.name, col, 15);
           this.emit({ type: 'item', item: k.item });
         }
