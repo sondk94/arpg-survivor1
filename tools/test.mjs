@@ -2241,6 +2241,61 @@ t('Lưu nhân vật: Vô Tận và công tắc biến thể được giữ khi x
   });
 }
 
+
+// ---------- Đồ họa bản đồ: 4 vùng, 5 tâm trạng, vật cản mới ----------
+t('Bản đồ: 4 vùng có bảng màu và trang trí riêng; mỗi chương dùng đủ 5 tâm trạng, màn boss là Trăng máu', () => {
+  const biomes = [1, 2, 3, 4].map((c) => data.maps[`${c}-1`].theme);
+  assert.deepEqual(biomes.map((b) => b.biome), ['moor', 'ruins', 'ash', 'swamp']);
+  assert.equal(new Set(biomes.map((b) => b.ground)).size, 4);
+  for (const b of biomes) { assert.ok(b.ground2 && b.ground3 && b.fogColor && b.particle && b.decor.length >= 4); }
+  for (const c of [1, 2, 3, 4]) {
+    const moods = [1, 2, 3, 4, 5].map((n) => data.maps[`${c}-${n}`].mood);
+    assert.deepEqual([...moods].sort(), ['blood', 'dusk', 'fog', 'night', 'storm'], `chương ${c}`);
+    assert.equal(data.maps[`${c}-5`].mood, 'blood');
+  }
+  for (const id of data.mapOrder) {
+    const M = data.maps[id].moodDef;
+    assert.ok(M && M.tint && M.vignette > 0 && M.name, id);
+  }
+  assert.equal(data.maps['3-3'].theme.biome, 'ice');
+  assert.ok(data.maps['3-4'].theme.lightning && !data.maps['3-3'].theme.lightning);
+  assert.equal(data.maps['2-3'].theme.weather, 'dust');
+  assert.equal(data.maps['3-4'].theme.weather, 'ash');
+  assert.equal(data.maps['4-3'].theme.particle, 'wisp');
+  assert.ok(data.maps['1-2'].obstacles.types.find((x) => x.kind === 'grave').count > data.maps['1-1'].obstacles.types.find((x) => x.kind === 'grave').count, 'Nghĩa địa có nhiều bia hơn');
+  assert.ok(data.maps['2-2'].obstacles.types.find((x) => x.kind === 'boneheap').count >= 4 * data.maps['2-1'].obstacles.types.find((x) => x.kind === 'boneheap').count, 'Cánh Đồng Xương nhiều đống xương gấp 4 lần màn thường');
+  // tâm trạng chỉ là hiển thị: số liệu chơi (máu, sát thương) không phụ thuộc vào nó
+  assert.ok(data.maps['1-5'].hpMult < data.maps['2-1'].hpMult);
+});
+
+t('Vật cản mới (đá, tường đổ, đống xương, bụi lau): có ở đúng vùng, đặt đủ số lượng, tránh vùng trống giữa bản đồ và đều là vật cản đặc', () => {
+  const kinds = (id) => new Set(data.maps[id].obstacles.types.map((x) => x.kind));
+  for (const id of ['1-1', '2-1', '3-1', '4-1']) for (const k of ['grave', 'tree', 'swamp', 'rock', 'ruin']) assert.ok(kinds(id).has(k), `${id} thiếu ${k}`);
+  assert.ok(kinds('2-1').has('boneheap') && kinds('4-1').has('reed') && !kinds('1-1').has('reed'));
+  for (const id of data.mapOrder) {
+    const g = new Game(data, P.createCharacter(data), { seed: 31, headless: true, mapId: id });
+    const want = Object.fromEntries(data.maps[id].obstacles.types.map((x) => [x.kind, x.count]));
+    const got = {};
+    for (const o of g.obstacles) got[o.kind] = (got[o.kind] || 0) + 1;
+    for (const [k, n] of Object.entries(want)) assert.ok((got[k] || 0) >= n * 0.5, `${id} ${k}: ${got[k]}/${n}`);
+    const cr = data.maps[id].obstacles.clearRadius;
+    for (const o of g.obstacles) assert.ok(Math.hypot(o.x - g.W / 2, o.y - g.H / 2) >= cr, `${id}: vật cản trong vùng trống`);
+    assert.ok(g.obstacles.every((o) => typeof o.seed === 'number' && o.r > 0));
+  }
+  // vật cản mới thay thế chứ không cộng thêm: tổng diện tích chặn đường của mỗi màn bằng bản gốc (độ khó không đổi)
+  const area = (types) => types.reduce((a, x) => a + x.count * Math.PI * ((x.r[0] + x.r[1]) / 2) ** 2, 0);
+  const orig = { 1: 365e3, 2: 223e3, 3: 311e3, 4: 643e3 };
+  for (const id of data.mapOrder) { const ch = Number(id[0]); const a = area(data.maps[id].obstacles.types) / orig[ch]; assert.ok(a > 0.95 && a < 1.05, `${id}: ${a.toFixed(3)}× diện tích gốc`); }
+  // đá và tường đổ chặn đường như bia mộ và cây
+  const g = new Game(data, P.createCharacter(data), { seed: 5, headless: true, mapId: '2-1' });
+  for (const kind of ['rock', 'ruin', 'boneheap', 'grave', 'tree']) {
+    const o = g.obstacles.find((x) => x.kind === kind);
+    assert.ok(o, kind);
+    const out = g.pushOutObstacles(o.x + 1, o.y, 14);
+    assert.ok(Math.hypot(out.x - o.x, out.y - o.y) >= o.r + 14 - 1e-6, kind);
+  }
+});
+
 // Nạp các file giao diện để bắt lỗi cú pháp (vd. khai báo trùng tên biến) mà các kiểm tra lõi không chạm tới.
 for (const f of ['render', 'panel', 'sprites', 'skilltext', 'tooltip', 'debug', 'input', 'telemetry', 'look']) {
   try { await import(`../src/ui/${f}.js`); n++; console.log(`ok - nạp được src/ui/${f}.js`); }
@@ -2285,6 +2340,117 @@ for (const f of ['render', 'panel', 'sprites', 'skilltext', 'tooltip', 'debug', 
       for (const m of mobs) assert.ok(rend.sprites.get(m, 'normal', 0, false), `sprite ${m}`);
     });
   }
+
+  // ---------- MapArt: nền, vật cản, khí quyển ----------
+  const { MapArt } = await import('../src/ui/mapart.js');
+  const recCanvas = () => { // canvas ghi lại các lệnh vẽ để so sánh
+    const log = [];
+    const ctx = new Proxy({}, {
+      get: (tt, k) => (k in tt ? tt[k] : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop(...a) { log.push('stop ' + a.join()); } }) : (...a) => { log.push(`${String(k)}(${a.map((x) => (typeof x === 'number' ? Math.round(x * 100) / 100 : typeof x === 'object' ? 'obj' : x)).join()})`); }),
+      set: (tt, k, v) => { tt[k] = v; log.push(`${String(k)}=${typeof v === 'object' ? 'obj' : v}`); return true; },
+    });
+    return { log, getContext: () => ctx };
+  };
+  const withRec = (fn) => { const keep = globalThis.OffscreenCanvas; globalThis.OffscreenCanvas = class { constructor(w, h) { Object.assign(this, recCanvas(), { width: w, height: h }); } }; try { return fn(); } finally { globalThis.OffscreenCanvas = keep; } };
+  const mapGame = (id, seed = 9, extra = {}) => { const g = arena({ mapId: id, seed, ...extra }); return g; };
+
+  t('MapArt: nền vẽ theo hạt giống (cùng hạt giống ra đúng cùng hình, khác hạt giống ra hình khác), bộ nhớ ô nền có trần', () => {
+    withRec(() => {
+      const g1 = mapGame('3-2', 5), g2 = mapGame('3-2', 5), g3 = mapGame('3-2', 6);
+      const a = new MapArt(), b = new MapArt(), c = new MapArt();
+      for (const [art, g] of [[a, g1], [b, g2], [c, g3]]) art.ensure(g);
+      const la = a.bakeChunk(g1, 2, 3).log, lb = b.bakeChunk(g2, 2, 3).log, lc = c.bakeChunk(g3, 2, 3).log;
+      assert.ok(la.length > 100);
+      assert.deepEqual(la, lb);
+      assert.notDeepEqual(la, lc);
+      assert.notDeepEqual(la, a.bakeChunk(g1, 3, 2).log, 'mỗi ô một hình');
+      for (let cx = 0; cx < 6; cx++) for (let cy = 0; cy < 6; cy++) a.chunk(g1, cx, cy);
+      assert.ok(a.chunks.size <= 24, `số ô ${a.chunks.size}`);
+      assert.ok(a.chunks.has('5,5'), 'ô mới dùng được giữ lại');
+    });
+  });
+
+  t('MapArt: vẽ nền chỉ chép các ô đang nhìn thấy; đổi màn thì xoá bộ nhớ đệm', () => {
+    withRec(() => {
+      const g = mapGame('4-1');
+      const art = new MapArt();
+      const ctx = recCanvas().getContext();
+      let draws = 0;
+      const spy = new Proxy(ctx, { get: (tt, k) => (k === 'drawImage' ? () => { draws++; } : tt[k]), set: (tt, k, v) => { tt[k] = v; return true; } });
+      art.drawGround(spy, g, 1000, 1000, 800, 600);
+      assert.equal(draws, 3 * 3, 'màn hình 800×600 ở (1000,1000) chạm 3×3 ô 512');
+      assert.equal(art.chunks.size, 9);
+      draws = 0;
+      art.drawGround(spy, g, -200, -200, 500, 400); // sát mép: không vẽ ô ngoài bản đồ
+      assert.equal(draws, 1);
+      assert.equal(art.chunks.size, 10);
+      const g2 = mapGame('4-2');
+      art.ensure(g2);
+      assert.equal(art.chunks.size, 0);
+      assert.equal(art.mood.id, 'night');
+      assert.equal(art.biome, 'swamp');
+    });
+  });
+
+  t('MapArt: mọi kiểu vật cản của mọi vùng vẽ ra được sprite, được dùng lại từ bộ nhớ đệm', () => {
+    withRec(() => {
+      for (const id of ['1-1', '2-1', '3-1', '3-3', '4-1']) {
+        const g = mapGame(id), art = new MapArt();
+        art.ensure(g);
+        let n = 0;
+        for (const kind of ['grave', 'rock', 'ruin', 'boneheap', 'reed']) for (let v = 0; v < 6; v++) { const s = art.sprite(kind, v, 'base'); assert.ok(s.cv && s.half > 0); n++; }
+        for (const layer of ['base', 'top']) for (let v = 0; v < 6; v++) assert.ok(art.sprite('tree', v, layer).cv);
+        assert.equal(art.sprite('grave', 1, 'base'), art.sprite('grave', 1, 'base'));
+        let calls = 0;
+        const ctx = new Proxy({}, { get: (tt, k) => (k === 'drawImage' ? () => { calls++; } : () => ({ addColorStop() {} })), set: () => true });
+        art.drawObstacles(ctx, g, false, () => true); art.drawObstacles(ctx, g, true, () => true);
+        const trees = g.obstacles.filter((o) => o.kind === 'tree').length, pools = g.obstacles.filter((o) => o.kind === 'swamp').length;
+        assert.equal(calls, g.obstacles.length - pools + trees, id); // mỗi vật cản một lần chép, cây hai lần (thân và tán), hồ vẽ trực tiếp
+      }
+    });
+  });
+
+  t('MapArt: khí quyển theo tâm trạng cho cả 20 màn (tông màu, sương, hạt, mưa / bụi / tro, đêm có ánh sáng quanh người)', () => {
+    const lightningMaps = [];
+    for (const id of data.mapOrder) {
+      const g = mapGame(id), art = new MapArt();
+      const ctx = mkCtx();
+      let imgs = 0;
+      const spy = new Proxy(ctx, { get: (tt, k) => (k === 'drawImage' ? () => { imgs++; } : tt[k]), set: (tt, k, v) => { tt[k] = v; return true; } });
+      for (let i = 0; i < 90; i++) art.drawAtmosphere(spy, g, 900, 600, 500 + i, 500, 1 / 60);
+      const M = data.maps[id].moodDef, th = data.maps[id].theme;
+      assert.ok(art.parts.length > 5 && art.parts.length <= Math.round(46 * M.particles) + 8, `${id}: ${art.parts.length} hạt`);
+      assert.equal(art.rain.length > 0, !!M.weather, `${id} thời tiết`);
+      assert.ok(imgs >= 1 + (M.light ? 1 : 0), `${id} vignette${M.light ? ' + ánh sáng' : ''}`);
+      if (th.lightning) lightningMaps.push(id);
+    }
+    assert.deepEqual(lightningMaps, ['3-4']);
+    // sét: loé thưa, nhẹ, rồi tắt dần
+    const g = mapGame('3-4'), art = new MapArt(); art.ensure(g); art.nextFlash = 0.01;
+    const alphas = [];
+    const ctx = new Proxy(mkCtx(), { set: (tt, k, v) => { if (k === 'fillStyle' && /210,225,255/.test(v)) alphas.push(+v.split(',').pop().replace(')', '')); tt[k] = v; return true; }, get: (tt, k) => tt[k] });
+    for (let i = 0; i < 30; i++) art.drawAtmosphere(ctx, g, 900, 600, 0, 0, 1 / 60);
+    assert.ok(alphas.length >= 3 && Math.max(...alphas) <= 0.3 && alphas[alphas.length - 1] < alphas[0], alphas.join());
+    assert.ok(art.nextFlash > 6, 'lần loé kế tiếp cách ít nhất 7 giây');
+  });
+
+  t('MapArt: tự giảm chất lượng khi máy vẽ chậm và tự tăng lại khi ổn, không cần công tắc', () => {
+    const g = mapGame('3-2'), art = new MapArt(); art.ensure(g);
+    assert.equal(art.quality, 1);
+    art.ema = 30; art.lastT = performance.now() - 30; art.tick();
+    assert.equal(art.quality, 0.5);
+    art.ema = 60; art.lastT = performance.now() - 60; art.tick();
+    assert.equal(art.quality, 0.2);
+    const ctx = mkCtx();
+    for (let i = 0; i < 200; i++) art.drawAtmosphere(ctx, g, 900, 600, 0, 0, 1 / 60);
+    assert.ok(art.parts.length <= Math.round(46 * 1.25 * 0.2) + 8, `${art.parts.length} hạt ở mức tối giản`);
+    assert.equal(art.rain.length, 0);
+    for (let i = 0; i < 1400; i++) { art.ema = 5; art.lastT = performance.now() - 5; art.tick(); }
+    assert.ok(art.quality >= 0.5, 'tự hồi phục');
+    for (let i = 0; i < 1400; i++) { art.ema = 5; art.lastT = performance.now() - 5; art.tick(); }
+    assert.equal(art.quality, 1);
+  });
+
   // Thần Khí: hào quang quanh người, hiệu ứng trên vũ khí, cột sáng khi rơi và khung chân dung
   const sp = await import('../src/ui/sprites.js');
   for (const cls of ['mage', 'warrior', 'summoner']) {

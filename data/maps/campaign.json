@@ -11,20 +11,41 @@
       "id": 1,
       "name": "Chương 1: Đồng hoang",
       "theme": {
-        "ground": "#23261c"
-      }
-    },
-    {
-      "id": 2,
-      "name": "Chương 2: Vùng đất bỏ hoang",
-      "theme": {
-        "ground": "#26221c"
+        "ground": "#23261c",
+        "biome": "moor",
+        "ground2": "#2e3524",
+        "ground3": "#1a1c14",
+        "fogColor": "#8fa08a",
+        "particle": "leaf",
+        "weather": "rain",
+        "decor": [
+          [
+            "grass",
+            1500
+          ],
+          [
+            "stone",
+            320
+          ],
+          [
+            "flower",
+            140
+          ],
+          [
+            "bones",
+            40
+          ],
+          [
+            "crack",
+            60
+          ]
+        ]
       },
       "obstacles": {
         "types": [
           {
             "kind": "grave",
-            "count": 120,
+            "count": 52,
             "r": [
               11,
               16
@@ -32,7 +53,86 @@
           },
           {
             "kind": "tree",
-            "count": 30,
+            "count": 33,
+            "r": [
+              16,
+              26
+            ]
+          },
+          {
+            "kind": "swamp",
+            "count": 12,
+            "r": [
+              55,
+              110
+            ]
+          },
+          {
+            "kind": "rock",
+            "count": 19,
+            "r": [
+              14,
+              28
+            ]
+          },
+          {
+            "kind": "ruin",
+            "count": 3,
+            "r": [
+              18,
+              32
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "name": "Chương 2: Vùng đất bỏ hoang",
+      "theme": {
+        "ground": "#2b251d",
+        "biome": "ruins",
+        "ground2": "#3a3126",
+        "ground3": "#1e1a14",
+        "fogColor": "#b09a78",
+        "particle": "dust",
+        "weather": "dust",
+        "decor": [
+          [
+            "crack",
+            520
+          ],
+          [
+            "rubble",
+            260
+          ],
+          [
+            "bones",
+            150
+          ],
+          [
+            "weed",
+            300
+          ],
+          [
+            "blood",
+            40
+          ]
+        ]
+      },
+      "obstacles": {
+        "types": [
+          {
+            "kind": "grave",
+            "count": 63,
+            "r": [
+              11,
+              16
+            ]
+          },
+          {
+            "kind": "tree",
+            "count": 14,
             "r": [
               16,
               26
@@ -44,6 +144,30 @@
             "r": [
               55,
               100
+            ]
+          },
+          {
+            "kind": "rock",
+            "count": 10,
+            "r": [
+              14,
+              28
+            ]
+          },
+          {
+            "kind": "ruin",
+            "count": 16,
+            "r": [
+              18,
+              32
+            ]
+          },
+          {
+            "kind": "boneheap",
+            "count": 11,
+            "r": [
+              12,
+              20
             ]
           }
         ]
@@ -82,13 +206,41 @@
       "id": 3,
       "name": "Chương 3: Rừng tro",
       "theme": {
-        "ground": "#221e1c"
+        "ground": "#201c1a",
+        "biome": "ash",
+        "ground2": "#2a2522",
+        "ground3": "#131110",
+        "fogColor": "#7a6a60",
+        "particle": "ash",
+        "weather": "ash",
+        "decor": [
+          [
+            "ashpile",
+            420
+          ],
+          [
+            "embercrack",
+            150
+          ],
+          [
+            "charcoal",
+            520
+          ],
+          [
+            "weed",
+            120
+          ],
+          [
+            "crack",
+            120
+          ]
+        ]
       },
       "obstacles": {
         "types": [
           {
             "kind": "grave",
-            "count": 40,
+            "count": 25,
             "r": [
               11,
               16
@@ -96,10 +248,10 @@
           },
           {
             "kind": "tree",
-            "count": 90,
+            "count": 67,
             "r": [
               16,
-              28
+              26
             ]
           },
           {
@@ -108,6 +260,30 @@
             "r": [
               55,
               100
+            ]
+          },
+          {
+            "kind": "rock",
+            "count": 25,
+            "r": [
+              14,
+              28
+            ]
+          },
+          {
+            "kind": "ruin",
+            "count": 7,
+            "r": [
+              18,
+              32
+            ]
+          },
+          {
+            "kind": "boneheap",
+            "count": 5,
+            "r": [
+              12,
+              20
             ]
           }
         ]
@@ -146,13 +322,41 @@
       "id": 4,
       "name": "Chương 4: Vực đầm lầy",
       "theme": {
-        "ground": "#1b2420"
+        "ground": "#1b2420",
+        "biome": "swamp",
+        "ground2": "#223229",
+        "ground3": "#121a17",
+        "fogColor": "#7fa89a",
+        "particle": "firefly",
+        "weather": "rain",
+        "decor": [
+          [
+            "reeds",
+            420
+          ],
+          [
+            "mud",
+            240
+          ],
+          [
+            "mushroom",
+            170
+          ],
+          [
+            "moss",
+            420
+          ],
+          [
+            "bones",
+            30
+          ]
+        ]
       },
       "obstacles": {
         "types": [
           {
             "kind": "grave",
-            "count": 60,
+            "count": 32,
             "r": [
               11,
               16
@@ -160,7 +364,7 @@
           },
           {
             "kind": "tree",
-            "count": 35,
+            "count": 23,
             "r": [
               16,
               26
@@ -172,6 +376,38 @@
             "r": [
               60,
               120
+            ]
+          },
+          {
+            "kind": "rock",
+            "count": 6,
+            "r": [
+              14,
+              28
+            ]
+          },
+          {
+            "kind": "reed",
+            "count": 28,
+            "r": [
+              10,
+              17
+            ]
+          },
+          {
+            "kind": "ruin",
+            "count": 2,
+            "r": [
+              18,
+              32
+            ]
+          },
+          {
+            "kind": "boneheap",
+            "count": 6,
+            "r": [
+              12,
+              20
             ]
           }
         ]
@@ -211,104 +447,312 @@
     {
       "id": "1-1",
       "chapter": 1,
-      "name": "Đồng hoang Mục rữa"
+      "name": "Đồng hoang Mục rữa",
+      "mood": "dusk"
     },
     {
       "id": "1-2",
       "chapter": 1,
-      "name": "Nghĩa địa Sương mù"
+      "name": "Nghĩa địa Sương mù",
+      "mood": "fog",
+      "obstacles": {
+        "types": [
+          {
+            "kind": "grave",
+            "count": 92,
+            "r": [
+              11,
+              16
+            ]
+          },
+          {
+            "kind": "tree",
+            "count": 21,
+            "r": [
+              16,
+              26
+            ]
+          },
+          {
+            "kind": "swamp",
+            "count": 12,
+            "r": [
+              55,
+              110
+            ]
+          },
+          {
+            "kind": "rock",
+            "count": 12,
+            "r": [
+              14,
+              28
+            ]
+          },
+          {
+            "kind": "ruin",
+            "count": 5,
+            "r": [
+              18,
+              32
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "1-3",
       "chapter": 1,
-      "name": "Rừng Cây Chết"
+      "name": "Rừng Cây Chết",
+      "mood": "night"
     },
     {
       "id": "1-4",
       "chapter": 1,
-      "name": "Đầm Lầy Thối"
+      "name": "Đầm Lầy Thối",
+      "mood": "storm"
     },
     {
       "id": "1-5",
       "chapter": 1,
-      "name": "Hầm Mộ Cổ"
+      "name": "Hầm Mộ Cổ",
+      "mood": "blood"
     },
     {
       "id": "2-1",
       "chapter": 2,
-      "name": "Làng Bỏ Hoang"
+      "name": "Làng Bỏ Hoang",
+      "mood": "fog"
     },
     {
       "id": "2-2",
       "chapter": 2,
-      "name": "Cánh Đồng Xương"
+      "name": "Cánh Đồng Xương",
+      "mood": "dusk",
+      "obstacles": {
+        "types": [
+          {
+            "kind": "grave",
+            "count": 46,
+            "r": [
+              11,
+              16
+            ]
+          },
+          {
+            "kind": "tree",
+            "count": 13,
+            "r": [
+              16,
+              26
+            ]
+          },
+          {
+            "kind": "swamp",
+            "count": 6,
+            "r": [
+              55,
+              100
+            ]
+          },
+          {
+            "kind": "rock",
+            "count": 10,
+            "r": [
+              14,
+              28
+            ]
+          },
+          {
+            "kind": "ruin",
+            "count": 8,
+            "r": [
+              18,
+              32
+            ]
+          },
+          {
+            "kind": "boneheap",
+            "count": 46,
+            "r": [
+              12,
+              20
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "2-3",
       "chapter": 2,
-      "name": "Thung Lũng Gió Rít"
+      "name": "Thung Lũng Gió Rít",
+      "mood": "storm",
+      "theme": {
+        "ground": "#2d261c",
+        "fogColor": "#c0a47a"
+      }
     },
     {
       "id": "2-4",
       "chapter": 2,
-      "name": "Tàn Tích Nhà Thờ"
+      "name": "Tàn Tích Nhà Thờ",
+      "mood": "night"
     },
     {
       "id": "2-5",
       "chapter": 2,
-      "name": "Cổng Hầm Ngục"
+      "name": "Cổng Hầm Ngục",
+      "mood": "blood"
     },
     {
       "id": "3-1",
       "chapter": 3,
-      "name": "Hẻm Núi Tro"
+      "name": "Hẻm Núi Tro",
+      "mood": "dusk"
     },
     {
       "id": "3-2",
       "chapter": 3,
-      "name": "Rừng Than Hồng"
+      "name": "Rừng Than Hồng",
+      "mood": "night"
     },
     {
       "id": "3-3",
       "chapter": 3,
-      "name": "Hồ Băng Đen"
+      "name": "Hồ Băng Đen",
+      "mood": "fog",
+      "theme": {
+        "ground": "#171d24",
+        "ground2": "#222c36",
+        "ground3": "#10151b",
+        "biome": "ice",
+        "fogColor": "#8fb5d0",
+        "particle": "frost",
+        "weather": "rain",
+        "decor": [
+          [
+            "icecrack",
+            420
+          ],
+          [
+            "stone",
+            200
+          ],
+          [
+            "charcoal",
+            160
+          ],
+          [
+            "crack",
+            120
+          ]
+        ]
+      }
     },
     {
       "id": "3-4",
       "chapter": 3,
-      "name": "Đỉnh Sấm Sét"
+      "name": "Đỉnh Sấm Sét",
+      "mood": "storm",
+      "theme": {
+        "lightning": true
+      }
     },
     {
       "id": "3-5",
       "chapter": 3,
-      "name": "Pháo Đài Đổ Nát"
+      "name": "Pháo Đài Đổ Nát",
+      "mood": "blood"
     },
     {
       "id": "4-1",
       "chapter": 4,
-      "name": "Vực Sâu Thì Thầm"
+      "name": "Vực Sâu Thì Thầm",
+      "mood": "fog"
     },
     {
       "id": "4-2",
       "chapter": 4,
-      "name": "Mê Cung Bóng Tối"
+      "name": "Mê Cung Bóng Tối",
+      "mood": "night"
     },
     {
       "id": "4-3",
       "chapter": 4,
-      "name": "Biển Linh Hồn"
+      "name": "Biển Linh Hồn",
+      "mood": "dusk",
+      "theme": {
+        "ground": "#10222a",
+        "ground2": "#16303a",
+        "ground3": "#0b161b",
+        "fogColor": "#6fc8d8",
+        "particle": "wisp"
+      }
     },
     {
       "id": "4-4",
       "chapter": 4,
-      "name": "Ngai Vàng Mục Nát"
+      "name": "Ngai Vàng Mục Nát",
+      "mood": "storm"
     },
     {
       "id": "4-5",
       "chapter": 4,
-      "name": "Tận Cùng Đầm Lầy"
+      "name": "Tận Cùng Đầm Lầy",
+      "mood": "blood"
     }
   ],
   "hpStep": 0.12,
-  "dmgStep": 0.07
+  "dmgStep": 0.07,
+  "moods": {
+    "fog": {
+      "name": "Sương sớm",
+      "tint": "#cfe0d0",
+      "tintAlpha": 0.1,
+      "vignette": 0.38,
+      "fog": 1.0,
+      "particles": 1.0
+    },
+    "dusk": {
+      "name": "Chiều tà",
+      "tint": "#ff9a4a",
+      "tintAlpha": 0.12,
+      "vignette": 0.42,
+      "fog": 0.35,
+      "particles": 1.0
+    },
+    "night": {
+      "name": "Đêm trăng",
+      "tint": "#2a3c8a",
+      "tintAlpha": 0.2,
+      "vignette": 0.5,
+      "fog": 0.5,
+      "particles": 1.25,
+      "light": {
+        "radius": 560,
+        "dark": 0.5
+      }
+    },
+    "storm": {
+      "name": "Mưa bão",
+      "tint": "#40505a",
+      "tintAlpha": 0.18,
+      "vignette": 0.45,
+      "fog": 0.6,
+      "particles": 1.0,
+      "weather": true
+    },
+    "blood": {
+      "name": "Trăng máu",
+      "tint": "#8a1020",
+      "tintAlpha": 0.15,
+      "vignette": 0.5,
+      "fog": 0.5,
+      "particles": 1.2,
+      "light": {
+        "radius": 660,
+        "dark": 0.32
+      }
+    }
+  }
 }

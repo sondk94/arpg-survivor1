@@ -1,4 +1,5 @@
 // Vẽ thế giới và HUD bằng Canvas 2D, hình khối đơn giản.
+import { MapArt } from './mapart.js';
 import { fmtTime } from '../core/game.js';
 import { xpToNext } from '../core/progression.js';
 import { buildSprites, KIT_BOSS_PAINTERS, drawMage, drawWarrior, drawGravedigger, drawSwampLord, drawSummoner, drawWolf, drawBear, drawBird, drawSSRAura, drawMythicAura } from './sprites.js';
@@ -11,6 +12,8 @@ export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d', { alpha: false });
+    this.art = new MapArt(); // nền, vật cản, khí quyển của bản đồ
+    this.lastDrawT = 0;
     this.shake = 0;
     this.resize();
   }
@@ -61,6 +64,9 @@ export class Renderer {
     this.drawTexts(g);
     this.drawBossOverhead(g);
     ctx.restore();
+    const tNow = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    this.art.drawAtmosphere(ctx, g, w, h, camX, camY, this.lastDrawT ? (tNow - this.lastDrawT) / 1000 : 1 / 60);
+    this.lastDrawT = tNow;
     this.drawOffscreenMarkers(g, camX, camY);
     this.drawHud(g, ui);
   }
@@ -71,63 +77,11 @@ export class Renderer {
   }
 
   drawGround(g, camX, camY) {
-    const ctx = this.ctx;
-    ctx.fillStyle = g.map.theme?.ground || '#23261c';
-    ctx.fillRect(0, 0, g.W, g.H);
-    ctx.strokeStyle = 'rgba(255,255,255,0.035)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    const step = 100;
-    const x0 = Math.max(0, Math.floor(camX / step) * step), x1 = Math.min(g.W, camX + this.w + step);
-    const y0 = Math.max(0, Math.floor(camY / step) * step), y1 = Math.min(g.H, camY + this.h + step);
-    for (let x = x0; x <= x1; x += step) { ctx.moveTo(x, y0); ctx.lineTo(x, y1); }
-    for (let y = y0; y <= y1; y += step) { ctx.moveTo(x0, y); ctx.lineTo(x1, y); }
-    ctx.stroke();
-    ctx.strokeStyle = '#5a2b2b';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(0, 0, g.W, g.H);
+    this.art.drawGround(this.ctx, g, camX, camY, this.w, this.h);
   }
 
   drawObstacles(g, tall) {
-    const ctx = this.ctx;
-    for (const o of g.obstacles) {
-      if (!this.vis(o.x, o.y, o.r + 30)) continue;
-      if (o.kind === 'swamp' && !tall) {
-        ctx.fillStyle = '#1f3a33';
-        ctx.beginPath();
-        ctx.ellipse(o.x, o.y, o.r, o.r * 0.92, o.seed * 3, 0, TAU);
-        ctx.fill();
-        ctx.strokeStyle = '#2f5246';
-        ctx.lineWidth = 3;
-        ctx.stroke();
-      } else if (o.kind === 'grave' && !tall) {
-        ctx.fillStyle = '#6d6f76';
-        const ww = o.r * 1.5, hh = o.r * 1.9;
-        ctx.beginPath();
-        ctx.roundRect(o.x - ww / 2, o.y - hh / 2, ww, hh, [ww / 2, ww / 2, 2, 2]);
-        ctx.fill();
-        ctx.fillStyle = '#55575d';
-        ctx.fillRect(o.x - 1.5, o.y - hh / 4, 3, hh / 2);
-        ctx.fillRect(o.x - ww / 4, o.y - hh / 8, ww / 2, 3);
-      } else if (o.kind === 'tree') {
-        if (!tall) {
-          ctx.fillStyle = '#3a2a1e';
-          ctx.beginPath();
-          ctx.arc(o.x, o.y, o.r * 0.55, 0, TAU);
-          ctx.fill();
-        } else {
-          ctx.strokeStyle = 'rgba(70,52,38,0.85)';
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          for (let i = 0; i < 5; i++) {
-            const a = o.seed * 10 + i * 1.3;
-            ctx.moveTo(o.x, o.y);
-            ctx.lineTo(o.x + Math.cos(a) * o.r * 1.4, o.y + Math.sin(a) * o.r * 1.4);
-          }
-          ctx.stroke();
-        }
-      }
-    }
+    this.art.drawObstacles(this.ctx, g, tall, (x, y, r) => this.vis(x, y, r));
   }
 
   drawZones(g) {
