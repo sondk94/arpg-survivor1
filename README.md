@@ -111,6 +111,41 @@ Chỉ số cấp 1 so với pháp sư:
 | 10 | 438 / 378 (+16%) | 171 / 121 (+41%) | 5,8 / 7,7 giây |
 | 14 | 423 / 432 (−2%) | 239 / 177 (+36%) | 4,3 / 5,2 giây |
 
+## Đồ họa bản đồ: 4 vùng × 5 tâm trạng (bản 1.28)
+
+Chỉ đổi hiển thị, không đổi cách chơi. Mọi thứ tự bật, không có công tắc. Mã vẽ nằm ở `src/ui/mapart.js`, số liệu ở `data/maps/campaign.json`.
+
+**4 vùng** (`chapters[].theme`): bảng màu nền, trang trí rải trên đất, hạt bay và thời tiết riêng.
+
+| Chương | Vùng | Nền và trang trí | Hạt bay | Thời tiết (màn Mưa bão) |
+|---|---|---|---|---|
+| 1 | Đồng hoang | cỏ ô-liu, cỏ, đá, hoa dại | lá bay | mưa |
+| 2 | Vùng đất bỏ hoang | đất nứt vàng xám, gạch vụn, xương, vết máu | bụi | bụi gió |
+| 3 | Rừng tro | tro than, khe nứt than hồng, than củi | tro | bão tro |
+| 4 | Vực đầm lầy | bùn xanh đen, lau sậy, nấm phát sáng, rêu | đom đóm | mưa |
+
+Riêng màn **3-3 Hồ Băng Đen** dùng vùng băng (đất xanh xám, nứt băng, bông tuyết), **4-3 Biển Linh Hồn** có nền xanh ngọc và hạt ma trơi xanh lam, **3-4 Đỉnh Sấm Sét** có sét loé (nhẹ, thưa 7–15 giây một lần).
+
+**5 tâm trạng** (`campaign.moods`): mỗi chương dùng đủ cả 5, gán theo tên màn.
+
+| Tâm trạng | Hiệu ứng | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| Sương sớm | sương dày, tông xanh nhạt | 1-2 | 2-1 | 3-3 | 4-1 |
+| Chiều tà | tông cam | 1-1 | 2-2 | 3-1 | 4-3 |
+| Đêm trăng | tối dần ra rìa, sáng quanh người | 1-3 | 2-4 | 3-2 | 4-2 |
+| Mưa bão | tông xám xanh, thời tiết | 1-4 | 2-3 | 3-4 | 4-4 |
+| Trăng máu | tông đỏ, tối rìa nhẹ (màn boss) | 1-5 | 2-5 | 3-5 | 4-5 |
+
+**Nền:** vẽ sẵn thành các ô 512 px khi cần (đốm đất, nhiễu hạt, trang trí rải theo hạt giống của lượt chơi nên mỗi lượt một khác). Giữ tối đa 24 ô trong bộ nhớ, bỏ lưới kẻ cũ.
+
+**Vật cản** có thêm kiểu và loại: bia mộ 6 kiểu (phiến, chữ thập, vỡ, thiên thần, gò cọc gỗ, bia nhọn), cây 5 kiểu theo vùng (khô, trụi, cháy than, đước), hồ có gợn nước (lá súng ở đầm, hố nhựa có ánh lửa ở rừng tro, băng nứt), và 4 loại mới **đá, tường đổ, đống xương, bụi lau**. Tất cả là vật cản đặc theo bán kính như bia và cây. **Số lượng được cân sao cho tổng diện tích vật cản mỗi chương bằng bản gốc** (có test giữ trong ±5%), nên độ khó không đổi. Bản đầu cộng thêm vật cản làm bot kẹt ở Địa ngục 2-4 (37 lượt); sau khi cân lại thì không còn màn nào phải thử lại.
+
+**Khí quyển** (vẽ phủ lên màn hình): tông màu, vignette, ánh sáng đêm, sương trôi, khoảng 46 hạt bay, mưa / bụi / tro. Sương và hạt phát sáng dùng sprite vẽ sẵn nên không tạo gradient mới mỗi khung hình.
+
+**Tự điều chỉnh chất lượng:** đo thời gian mỗi khung hình trung bình; trên 26 ms thì bỏ sương, ánh sáng đêm và giảm một nửa hạt, thời tiết; trên 40 ms chỉ còn tông màu và vignette; ổn định trở lại (dưới 19 ms trong 6 giây) thì tự tăng lại.
+
+**Chi phí vẽ** (đếm lệnh canvas mỗi khung hình, canvas giả): 355–540 lệnh so với 400–420 của bản cũ, 2 gradient mỗi khung hình (bằng bản cũ).
+
 ## Thần Khí: 3 vũ khí Độc nhất siêu mạnh, có màu và hào quang (bản 1.27)
 
 Mỗi lớp một vũ khí cố định (không có dòng ngẫu nhiên), yêu cầu cấp 50, 2 lỗ khảm rune. Điểm đồ (`itemScore`) cao khoảng **gấp 3** vũ khí tốt nhất mọi độ hiếm ở cấp đồ 99 (Pháp sư ×3,2, Chiến binh ×3,2, Triệu hồi sư ×3,0).

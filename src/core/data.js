@@ -48,12 +48,15 @@ export function buildCampaign(campaign, templates) {
     if (ch.theme) map.theme = { ...(map.theme || {}), ...ch.theme };
     for (const [k, v] of Object.entries(m)) {
       if (k === 'obstacles') map.obstacles = { ...map.obstacles, ...clone(v) };
+      else if (k === 'theme') map.theme = { ...(map.theme || {}), ...clone(v) };
       else if (k !== 'template') map[k] = clone(v);
     }
     // Thay đổi riêng của chương: chia tỉ lệ sinh quái sang loại quái mới, đổi boss/trùm nhỏ, đổi chữ sự kiện, thêm sự kiện.
     applyChapterOverrides(map, ch);
     map.index = i;
     map.chapterName = ch.name || '';
+    // Tâm trạng của màn (đổi tông màu, ánh sáng, sương, thời tiết): tra bảng campaign.moods.
+    if (map.mood && campaign.moods?.[map.mood]) map.moodDef = { id: map.mood, ...clone(campaign.moods[map.mood]) };
     // Máu quái +hpStep, sát thương +dmgStep mỗi màn (cộng dồn). "difficulty" giữ cho hiển thị = hệ số máu.
     const hpStep = campaign.hpStep ?? campaign.difficultyStep ?? 0;
     const dmgStep = campaign.dmgStep ?? campaign.difficultyStep ?? 0;
