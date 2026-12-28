@@ -379,7 +379,8 @@ class App {
   }
 
   // ---------- Màn chọn nhân vật: một hàng thẻ, bấm là vào làng ----------
-  renderSelect(creating = false) {
+  // Màn nhân vật: thẻ nhân vật hiện tại với nút Tiếp tục; "Đổi nhân vật" mở danh sách gọn; "Tạo nhân vật mới" mở bước chọn lớp.
+  renderSelect(creating = false, mode = 'home') {
     this.state = 'select';
     if (this.panel?.isOpen) this.panel.close();
     const v = $('#village');
@@ -389,20 +390,26 @@ class App {
     const data = this.data;
     const chars = this.roster.chars;
     if (!chars.length) creating = true;
-    const cards = chars.map((c) => {
-      const cls = P.getClass(c, data);
-      const prog = P.progressOf(c, 'normal');
+    const me = chars.find((c) => c.uid === this.roster.active) || chars[0];
+    const where = (c) => {
+      // Độ khó cao nhất đã chơi và màn tiếp theo ở độ khó đó.
+      let d = data.difficulties[0];
+      for (const x of data.difficulties) if (P.progressOf(c, x.id) > 0) d = x;
+      const prog = P.progressOf(c, d.id);
       const cur = data.maps[data.mapOrder[Math.min(prog, data.mapOrder.length - 1)]];
-      return `<div class="pcard ${c.uid === this.roster.active ? 'on' : ''}" style="--cc:${cls.color}" data-play="${c.uid}" tabindex="0" title="Bấm để vào làng">
+      return { d, prog, cur };
+    };
+    const rows = chars.map((c) => {
+      const cls = P.getClass(c, data);
+      const w = where(c);
+      return `<div class="srow ${c.uid === me?.uid ? 'on' : ''}" style="--cc:${cls.color}" data-play="${c.uid}" tabindex="0" title="Bấm để vào làng">
+        <canvas data-portrait="${cls.look}" data-uid="${c.uid}" width="120" height="150"></canvas>
+        <div class="sr-id"><b>${esc(c.name)}</b><span>${esc(cls.short)} · cấp ${c.level}</span></div>
+        <small class="sr-where">${esc(w.d.name)} · màn ${esc(w.cur.id)}</small>
         <button class="pc-more" data-more="${c.uid}" title="Tuỳ chọn">⋯</button>
         <div class="pc-menu hidden" data-menu="${c.uid}"><button data-del="${c.uid}" class="danger">Xoá nhân vật</button></div>
-        <canvas data-portrait="${cls.look}" data-uid="${c.uid}" width="120" height="150"></canvas>
-        <b>${esc(c.name)}</b>
-        <span>${esc(cls.short)} · cấp ${c.level}</span>
-        <small>Màn ${esc(cur.id)} · ${prog}/${data.mapOrder.length}</small>
       </div>`;
     }).join('');
-    const newCard = `<div class="pcard new ${creating ? 'on' : ''}" id="s-new" tabindex="0"><div class="plus">+</div><b>Tạo mới</b><span>&nbsp;</span><small>&nbsp;</small></div>`;
     const pick = this.newClass && data.classes[this.newClass] ? this.newClass : data.classList[0].id;
     const classCards = data.classList.map((c) => {
       const st = P.computeStats(P.createCharacter(data, c.id), data);
@@ -413,17 +420,31 @@ class App {
         <small>Máu ${Math.round(st.maxHp)} · Mana ${Math.round(st.maxMana)} · Giáp ${st.armor} · Nhánh: ${c.trees.map((t) => esc(data.treesById[t].name)).join(', ')}</small></div>
       </label>`;
     }).join('');
-    v.innerHTML = `<div class="select-box">
-      <header class="sel-head"><h1>ARPG Survivor</h1><span class="muted">Chọn nhân vật · bản ${esc(data.config.version)}</span></header>
-      <div class="pcards">${cards}${newCard}</div>
-      ${creating ? `<section class="create" id="s-create">
+    let body;
+    if (creating) {
+      body = `<section class="create" id="s-create">
         <h3 class="sec-title">Tạo nhân vật mới: chọn lớp</h3>
         <div class="classgrid">${classCards}</div>
         <div class="row create-row"><label>Tên <input id="s-name" maxlength="24" value="${esc(this.suggestName(pick))}"></label>
           <button id="s-make" class="primary">Tạo và vào làng</button>
           ${chars.length ? '<button id="s-cancel" class="ghost">Huỷ</button>' : ''}</div>
-      </section>` : ''}
-      <p class="muted sel-note">Mỗi nhân vật có cấp, kỹ năng, đồ và tiến độ riêng. Rương chung dùng chung cho mọi nhân vật. Lần sau mở game sẽ vào thẳng nhân vật chơi gần nhất.</p>
+      </section>`;
+    } else {
+      const cls = P.getClass(me, data), w = where(me);
+      body = `<div class="hero" style="--cc:${cls.color}">
+          <canvas data-portrait="${cls.look}" data-uid="${me.uid}" width="120" height="150"></canvas>
+          <b class="hero-name">${esc(me.name)}</b>
+          <span class="hero-cls">${esc(cls.short)} · cấp ${me.level}</span>
+          <small class="muted">Đang ở ${esc(w.d.name)} · màn ${esc(w.cur.id)}: ${esc(w.cur.name)}</small>
+          <button id="s-continue" class="primary hero-go">Tiếp tục</button>
+        </div>
+        <div class="sel-links"><button id="s-switch" class="linkbtn">${mode === 'list' ? 'Ẩn danh sách' : 'Đổi nhân vật'}</button><button id="s-new" class="linkbtn">Tạo nhân vật mới</button></div>
+        ${mode === 'list' ? `<div class="srows">${rows}</div>` : ''}`;
+    }
+    v.innerHTML = `<div class="select-box simple">
+      <header class="sel-head"><h1>ARPG Survivor</h1><span class="muted">bản ${esc(data.config.version)}</span></header>
+      ${body}
+      <p class="muted sel-note">Mỗi nhân vật có cấp, kỹ năng, đồ và tiến độ riêng. Rương chung dùng chung cho mọi nhân vật.</p>
     </div>`;
     v.querySelectorAll('canvas[data-portrait]').forEach((c) => {
       const owner = c.dataset.uid && chars.find((x) => x.uid === c.dataset.uid);
@@ -445,9 +466,11 @@ class App {
       if (this.ch?.uid === c.uid) this.ch = null;
       if (this.roster.active === c.uid) this.roster.active = this.roster.chars[0]?.uid || null;
       saveRoster(this.roster, this.stash, data);
-      this.renderSelect();
+      this.renderSelect(false, 'list');
     }));
-    $('#s-new').onclick = () => this.renderSelect(true);
+    if ($('#s-continue')) $('#s-continue').onclick = () => this.selectChar(me.uid);
+    if ($('#s-switch')) $('#s-switch').onclick = () => this.renderSelect(false, mode === 'list' ? 'home' : 'list');
+    if ($('#s-new')) $('#s-new').onclick = () => this.renderSelect(true);
     if (!creating) return;
     const nameEl = $('#s-name');
     let typed = false;
@@ -561,110 +584,109 @@ class App {
       </tbody></table><p class="muted" style="font-size:11px">Bảng xếp hạng chung với người chơi khác cần có server, chưa có trong bản này.</p></details>`;
   }
 
-  // ---------- Làng: một màn hình gọn ----------
-  // Trái: thẻ nhân vật + nút mở bảng. Giữa: bản đồ theo chương + nút Vào màn. Ít dùng: menu ⚙ và nút ?.
-  // Hộp thoại (this.villageModal): 'result' kết quả trận, 'overflow' túi tạm, 'menu' khác, 'help' cách chơi.
+  // ---------- Làng: tối giản ----------
+  // Trên: nhân vật (ảnh, cấp, kinh nghiệm), tiền, đổi nhân vật, ?, ⚙. Giữa: màn tiếp theo + nút Vào màn lớn.
+  // Dưới: 4 nút Nhân vật, Đồ đạc, Rương chung, Lò chế. Độ khó, chương, màn và Vô Tận nằm trong ngăn "Đổi màn" (hộp thoại 'maps').
+  // Hộp thoại (this.villageModal): 'result' kết quả trận, 'overflow' túi tạm, 'menu' khác, 'help' cách chơi, 'maps' chọn màn.
+  dsegHtml(diff) {
+    const data = this.data;
+    const ch = this.ch;
+    const udiffs = P.unlockedDifficulties(ch, data);
+    return data.difficulties.map((d) => {
+      const open = udiffs.includes(d.id);
+      return `<button class="seg ${d.id === diff ? 'on' : ''}" ${open ? `data-diff="${d.id}"` : 'disabled'} style="--dc:${d.color}" title="${open ? `${P.progressOf(ch, d.id)}/${data.mapOrder.length} màn đã qua` : `Mở khi qua hết 20 màn ${esc(data.difficultiesById[d.unlockAfter].name)}`}">${open ? '' : '🔒 '}${esc(d.name)} <small>${P.progressOf(ch, d.id)}/${data.mapOrder.length}</small></button>`;
+    }).join('');
+  }
+
   renderVillage() {
     const v = $('#village');
     v.classList.remove('hidden');
     const ch = this.ch;
     const data = this.data;
     const need = P.xpToNext(ch.level, data.config);
-    const st = P.computeStats(ch, data);
     const cls = P.getClass(ch, data);
     const diff = this.currentDiff();
     const cur = this.currentMap();
-    const udiffs = P.unlockedDifficulties(ch, data);
-    const dseg = data.difficulties.map((d) => {
-      const open = udiffs.includes(d.id);
-      return `<button class="seg ${d.id === diff ? 'on' : ''}" ${open ? `data-diff="${d.id}"` : 'disabled'} style="--dc:${d.color}" title="${open ? `${P.progressOf(ch, d.id)}/${data.mapOrder.length} màn đã qua` : `Mở khi qua hết 20 màn ${esc(data.difficultiesById[d.unlockAfter].name)}`}">${open ? '' : '🔒 '}${esc(d.name)} <small>${P.progressOf(ch, d.id)}/${data.mapOrder.length}</small></button>`;
-    }).join('');
+    const D = data.difficultiesById[diff];
     const pts = ch.attrPoints + ch.skillPoints;
     const invUsed = ch.inventory.filter(Boolean).length;
     const over = ch.overflow || [];
-    const trees = cls.trees.map((t) => `${data.treesById[t].name} ${data.skillList.filter((s) => s.tree === t).reduce((n, s) => n + (ch.skills[s.id] || 0), 0)}`).join(' · ');
     const noSkill = !P.hasActiveSkill(ch);
+    const E = data.config.endless, Mu = data.config.mutators;
+    const endlessOpen = E && P.endlessUnlocked(ch, data);
 
-    v.innerHTML = `<div class="hub">
-      <header class="hub-top">
-        <div class="brand">ARPG Survivor <small>bản ${esc(data.config.version)} · Làng</small></div>
-        <div class="dseg">${dseg}</div>
-        <div class="hub-actions"><button id="v-help" class="icon" title="Cách chơi">?</button><button id="v-menu" class="icon" title="Khác: xuất/nhập mã, tẩy điểm, kỷ lục, log">⚙</button></div>
-      </header>
-      <aside class="hub-char" style="--cc:${cls.color}">
-        <div class="hc-head">
+    v.innerHTML = `<div class="hub2">
+      <header class="h2-top">
+        <div class="h2-char" style="--cc:${cls.color}">
           <canvas data-portrait="${cls.look}" data-self="1" width="96" height="120"></canvas>
-          <div class="hc-id"><b>${esc(ch.name)}</b><span>${esc(cls.name)}</span>
-            <button id="v-switch" class="ghost mini" title="Đổi / tạo nhân vật">⇄ Đổi nhân vật</button></div>
+          <div class="h2-id"><b>${esc(ch.name)}</b><span>${esc(cls.short)} · cấp ${ch.level}</span>
+            <div class="xpbar" title="${Math.floor(ch.xp)} / ${need} kinh nghiệm"><div style="width:${Math.min(100, (ch.xp / need) * 100)}%"></div></div></div>
         </div>
-        <div class="hc-lvl">Cấp ${ch.level}</div>
-        <div class="xpbar" title="${Math.floor(ch.xp)} / ${need} kinh nghiệm"><div style="width:${Math.min(100, (ch.xp / need) * 100)}%"></div></div>
-        <div class="hc-money"><span class="gold">${ch.gold.toLocaleString('vi-VN')} vàng</span><span class="shards">${(ch.shards || 0).toLocaleString('vi-VN')} mảnh</span></div>
-        <div class="hc-attrs">${P.ATTRS.map((k) => `<span>${ATTR_NAMES[k]} <b>${st.attrs[k]}</b></span>`).join('')}<span>Máu <b>${Math.round(st.maxHp)}</b></span><span>Mana <b>${Math.round(st.maxMana)}</b></span></div>
-        <div class="hc-btns">
+        <div class="h2-money"><span class="gold">${ch.gold.toLocaleString('vi-VN')} vàng</span><span class="shards">${(ch.shards || 0).toLocaleString('vi-VN')} mảnh</span></div>
+        <div class="hub-actions"><button id="v-switch" class="ghost" title="Đổi hoặc tạo nhân vật">Đổi nhân vật</button><button id="v-help" class="icon" title="Cách chơi">?</button><button id="v-menu" class="icon" title="Khác: xuất/nhập mã, tẩy điểm, kỷ lục, thống kê">⚙</button></div>
+      </header>
+      <main class="h2-main">
+        <section class="h2-next" style="--dc:${D.color}">
+          <div class="h2-lab">Màn tiếp theo</div>
+          <h2 class="h2-map">${esc(cur.id)} ${esc(cur.name)}</h2>
+          <button id="v-maps" class="linkbtn" title="Chọn độ khó, chương, màn hoặc chế độ Vô Tận"><span style="color:${D.color}">${esc(D.name)}</span> · ${esc((cur.chapterName || '').replace(/^Chương \d+:\s*/i, ''))} · đổi màn ▾</button>
+          <div class="hub-go">
+            ${over.length ? `<button id="v-overflow" class="ovf-btn">Túi tạm: ${over.length} món chờ xử lý</button>` : ''}
+            ${noSkill ? `<div class="warn">Chưa có kỹ năng chủ động: bấm "Nhân vật" và học một kỹ năng cấp 1.</div>` : ''}
+            ${pts && !noSkill ? `<div class="unspent">Còn ${ch.attrPoints} điểm thuộc tính, ${ch.skillPoints} điểm kỹ năng</div>` : ''}
+            <button id="v-start" class="primary go">▶ Vào màn<small>Enter</small></button>
+          </div>
+          <div class="h2-chips">
+            ${Mu ? `<button id="v-mut" class="chip ${ch.mutatorsOn ? 'on' : ''}" title="Mỗi lượt chơi thường bốc 1–3 điều kiện khó hơn: ${esc(Mu.list.map((x) => x.name).join(', '))}. Đổi lại thêm kinh nghiệm và tỉ lệ rơi đồ.">Biến thể: ${ch.mutatorsOn ? 'bật' : 'tắt'}</button>` : ''}
+            ${E ? `<button id="v-endless" class="chip" style="--ec:${E.color}" title="Mỗi tầng một màn, quái mạnh dần">${endlessOpen ? `∞ ${esc(E.name)} · tầng ${P.endlessBest(ch) + 1}` : `🔒 ${esc(E.name)}`}</button>` : ''}
+          </div>
+        </section>
+        <nav class="h2-nav">
           <button id="v-panel">Nhân vật ${pts ? `<span class="badge">${pts}</span>` : ''}</button>
           <button id="v-items">Đồ đạc <small>${invUsed}/${ch.inventory.length}</small></button>
           <button id="v-stash">Rương chung <small>${this.stash.filter(Boolean).length}/${this.stash.length}</small></button>
           <button id="v-craft">Lò chế</button>
-        </div>
-        <div class="hc-foot muted">${trees}<br>${ch.runs} lượt · ${ch.clears} lần hoàn thành · ${ch.deaths} lần chết</div>
-      </aside>
-      <main class="hub-map">
-        ${this.chapterHtml(diff, cur)}
-        <div class="hub-go">
-          ${over.length ? `<button id="v-overflow" class="ovf-btn">Túi tạm: ${over.length} món chờ xử lý</button>` : ''}
-          ${noSkill ? `<div class="warn">Chưa có kỹ năng chủ động: bấm "Nhân vật" và học một kỹ năng cấp 1.</div>` : ''}
-          ${pts && !noSkill ? `<div class="unspent">Còn ${ch.attrPoints} điểm thuộc tính, ${ch.skillPoints} điểm kỹ năng</div>` : ''}
-          <button id="v-start" class="primary go">▶ Vào màn ${esc(cur.id)}: ${esc(cur.name)}<small>Enter${diff !== 'normal' ? ` · ${esc(data.difficultiesById[diff].name)}` : ''}</small></button>
-          ${this.extrasHtml()}
-        </div>
+        </nav>
       </main>
     </div>
     ${this.villageModal ? `<div class="vmodal" id="v-modal"><div class="vm-box ${this.villageModal}">${this.modalHtml(this.villageModal)}</div></div>` : ''}`;
 
     v.querySelectorAll('canvas[data-portrait]').forEach((c) => drawPortrait(c, c.dataset.portrait, c.dataset.self ? appearance(ch, data) : null));
-    const go = () => this.startRun();
-    $('#v-start').onclick = go;
-    if ($('#v-mut')) $('#v-mut').onchange = (e) => { this.ch.mutatorsOn = e.target.checked; this.save(); this.renderVillage(); };
-    if ($('#e-go')) $('#e-go').onclick = () => this.startRun(undefined, true);
+    $('#v-start').onclick = () => this.startRun();
+    $('#v-maps').onclick = () => this.openModal('maps');
+    if ($('#v-endless')) $('#v-endless').onclick = () => this.openModal('maps');
+    if ($('#v-mut')) $('#v-mut').onclick = () => { this.ch.mutatorsOn = !this.ch.mutatorsOn; this.save(); this.renderVillage(); };
+    if ($('#e-go')) $('#e-go').onclick = () => { this.villageModal = null; this.startRun(undefined, true); if (this.state !== 'run') this.renderVillage(); };
     if ($('#e-minus')) $('#e-minus').onclick = () => { this.endlessTier = Math.max(1, this.endlessTierSel() - 1); this.renderVillage(); };
     if ($('#e-plus')) $('#e-plus').onclick = () => { this.endlessTier = this.endlessTierSel() + 1; this.renderVillage(); };
     v.querySelectorAll('[data-diff]').forEach((b) => (b.onclick = () => { this.selectedDiff = b.dataset.diff; this.selectedMap = null; this.viewChap = null; this.renderVillage(); }));
     v.querySelectorAll('[data-chap]').forEach((b) => (b.onclick = () => { this.viewChap = b.dataset.chap; this.renderVillage(); }));
     v.querySelectorAll('[data-map]').forEach((b) => {
       b.onclick = () => { this.selectedMap = b.dataset.map; this.renderVillage(); };
-      b.ondblclick = () => { this.selectedMap = b.dataset.map; this.startRun(); };
+      b.ondblclick = () => { this.selectedMap = b.dataset.map; this.villageModal = null; this.startRun(); if (this.state !== 'run') this.renderVillage(); };
     });
     $('#v-panel').onclick = () => this.panel.open('char');
     $('#v-items').onclick = () => this.panel.open('items');
     $('#v-stash').onclick = () => this.panel.open('stash');
     $('#v-craft').onclick = () => this.panel.open('craft');
-    $('#v-switch').onclick = () => { this.save(); this.renderSelect(); };
+    $('#v-switch').onclick = () => { this.save(); this.renderSelect(false, 'list'); };
     $('#v-help').onclick = () => this.openModal('help');
     $('#v-menu').onclick = () => this.openModal('menu');
     if ($('#v-overflow')) $('#v-overflow').onclick = () => this.openModal('overflow');
     if (this.villageModal) this.bindModal(v);
   }
 
-  // Biến thể ngẫu nhiên (công tắc) và chế độ Vô Tận.
-  extrasHtml() {
+  // Chế độ Vô Tận: chọn tầng và vào (nằm trong ngăn Đổi màn).
+  endlessHtml() {
     const data = this.data;
     const ch = this.ch;
-    const M = data.config.mutators;
     const E = data.config.endless;
-    let html = '';
-    if (M) html += `<label class="mut-toggle" title="Mỗi lượt chơi thường bốc 1–3 điều kiện khó hơn: ${esc(M.list.map((m) => m.name).join(', '))}. Đổi lại thêm kinh nghiệm và tỉ lệ rơi đồ."><input type="checkbox" id="v-mut" ${ch.mutatorsOn ? 'checked' : ''}> 🎲 Biến thể ngẫu nhiên <small>(thêm thưởng kinh nghiệm và rơi đồ)</small></label>`;
-    if (E) {
-      if (!P.endlessUnlocked(ch, data)) {
-        html += `<div class="endless locked">🔒 <b>${esc(E.name)}</b> mở khi qua hết ${data.mapOrder.length} màn ${esc(data.difficultiesById[E.base].name)} (${P.progressOf(ch, E.base)}/${data.mapOrder.length})</div>`;
-      } else {
-        const best = P.endlessBest(ch);
-        const t = this.endlessTierSel();
-        html += `<div class="endless" style="--ec:${E.color}"><b>∞ ${esc(E.name)}</b> <small>${best ? `kỷ lục Tầng ${best}` : 'chưa qua tầng nào'} · mỗi tầng một màn, quái mạnh dần, biến thể tăng theo tầng</small>
-          <div class="e-row"><button id="e-minus" class="mini" ${t <= 1 ? 'disabled' : ''}>−</button><b>Tầng ${t}</b><button id="e-plus" class="mini" ${t > best ? 'disabled' : ''}>+</button><button id="e-go" class="primary">▶ Vào Tầng ${t}</button></div></div>`;
-      }
-    }
-    return html;
+    if (!E) return '';
+    if (!P.endlessUnlocked(ch, data)) return `<div class="endless locked">🔒 <b>${esc(E.name)}</b> mở khi qua hết ${data.mapOrder.length} màn ${esc(data.difficultiesById[E.base].name)} (${P.progressOf(ch, E.base)}/${data.mapOrder.length})</div>`;
+    const best = P.endlessBest(ch);
+    const t = this.endlessTierSel();
+    return `<div class="endless" style="--ec:${E.color}"><b>∞ ${esc(E.name)}</b> <small>${best ? `kỷ lục Tầng ${best}` : 'chưa qua tầng nào'} · mỗi tầng một màn, quái mạnh dần, biến thể tăng theo tầng</small>
+      <div class="e-row"><button id="e-minus" class="mini" ${t <= 1 ? 'disabled' : ''}>−</button><b>Tầng ${t}</b><button id="e-plus" class="mini" ${t > best ? 'disabled' : ''}>+</button><button id="e-go" class="primary">▶ Vào Tầng ${t}</button></div></div>`;
   }
 
   openModal(m) {
@@ -728,6 +750,11 @@ class App {
     const close = '<button class="vm-x" data-vm-close title="Đóng (Esc)">×</button>';
     if (m === 'result') return close + this.resultHtml();
     if (m === 'overflow') return close + `<h2>Túi tạm</h2>${this.overflowHtml() || '<p class="muted">Túi tạm trống.</p>'}<div class="vm-btns"><button data-vm-close class="primary">Xong</button></div>`;
+    if (m === 'maps') {
+      const diff = this.currentDiff();
+      return close + `<h2>Chọn màn</h2><div class="dseg">${this.dsegHtml(diff)}</div>${this.chapterHtml(diff, this.currentMap())}${this.endlessHtml()}
+        <div class="vm-btns"><button data-vm-close class="primary">Xong</button></div>`;
+    }
     if (m === 'help') {
       return close + `<h2>Cách chơi</h2><ul class="help-list">
         <li><b>WASD</b>, phím mũi tên hoặc <b>giữ chuột trái</b> (nhân vật đi về phía con trỏ, thả chuột thì dừng) để di chuyển. Kỹ năng tự kích hoạt và tốn mana. Tối đa 4 kỹ năng chủ động, có thể lấy từ nhiều nhánh.</li>
@@ -747,7 +774,10 @@ class App {
     const recent = runs.slice(-8).reverse();
     const sum = T.summarize(runs);
     const hist = recent.length ? `<table class="hist"><thead><tr><th>Người chơi</th><th>Kết quả</th><th>Thời gian</th><th>Cấp</th><th>Giết</th><th>Mở bảng</th><th>Nguyên nhân</th></tr></thead><tbody>${recent.map((x) => `<tr><td>${esc(x.tester)}</td><td>${x.result === 'win' ? 'Thắng' : x.result === 'quit' ? 'Bỏ' : 'Chết'}</td><td>${fmtTime(x.timeSec)}</td><td>${x.startLevel}→${x.endLevel}</td><td>${x.kills}</td><td>${x.panelOpens} lần, TB ${x.avgPanelSeconds}s</td><td>${esc(x.cause || '-')}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">Chưa có lượt nào.</p>';
+    const mcls = P.getClass(ch, data);
+    const mtrees = mcls.trees.map((t) => `${data.treesById[t].name} ${data.skillList.filter((s) => s.tree === t).reduce((n, s) => n + (ch.skills[s.id] || 0), 0)}`).join(' · ');
     return close + `<h2>Khác</h2>
+      <p class="muted">${esc(mcls.name)} · ${mtrees}<br>${ch.runs} lượt · ${ch.clears} lần hoàn thành · ${ch.deaths} lần chết</p>
       <section><h3 class="sec-title">Đồ đạc và nhân vật</h3>
         <div class="village-tools">
           <button id="v-sellnormal" ${quick.length ? '' : 'disabled'}>Bán ${quick.length} món thường (${L.sumValue(ch, quick, data)} vàng)</button>

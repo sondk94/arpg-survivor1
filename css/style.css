@@ -504,3 +504,80 @@ button.go small { font-size: 11px; font-weight: 400; color: #e8d3a0; }
 .tcard .tmythic { color: var(--rc); font-weight: 700; letter-spacing: 0.04em; margin: 2px 0 4px; text-shadow: 0 0 8px var(--rc); }
 .cell.mythic { border-color: var(--rc); animation: mythicGlow 2.4s ease-in-out infinite; }
 @keyframes mythicGlow { 0%, 100% { box-shadow: 0 0 6px var(--rc); } 50% { box-shadow: 0 0 18px var(--rc), 0 0 4px #fff3; } }
+
+/* ===== Trang mở đầu tối giản (bản 1.29) ===== */
+.linkbtn { background: none; border: 0; padding: 4px 6px; color: var(--gold); cursor: pointer; font-size: 13px; }
+.linkbtn:hover { text-decoration: underline; background: none; }
+.chip { border-radius: 999px; padding: 4px 14px; font-size: 12px; background: #15130f; }
+.chip.on { border-color: var(--gold); color: var(--gold); }
+.chip[style*="--ec"] { border-color: var(--ec); }
+
+/* Màn nhân vật */
+.select-box.simple { width: min(520px, 100%); margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.select-box.simple .sel-head { flex-direction: column; align-items: center; gap: 2px; }
+.select-box.simple .sel-head h1 { font-size: 24px; }
+.hero { width: 100%; background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--cc); border-radius: 12px; padding: 18px 16px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.hero canvas { width: 96px; height: 120px; }
+.hero-name { font-size: 20px; }
+.hero-cls { color: var(--cc); font-size: 13px; }
+.hero-go { width: 100%; margin-top: 10px; padding: 12px; font-size: 17px; }
+.sel-links { display: flex; gap: 18px; }
+.srows { width: 100%; display: flex; flex-direction: column; gap: 6px; }
+.srow { position: relative; display: flex; align-items: center; gap: 10px; padding: 6px 40px 6px 10px; border: 1px solid var(--line); border-left: 3px solid var(--cc); border-radius: 8px; background: var(--panel); cursor: pointer; }
+.srow:hover, .srow:focus { border-color: var(--cc); }
+.srow.on { background: #231f17; }
+.srow canvas { width: 40px; height: 50px; flex: none; }
+.sr-id { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.sr-id b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sr-id span { color: var(--cc); font-size: 12px; }
+.sr-where { color: var(--muted); font-size: 11px; text-align: right; }
+.srow .pc-more { top: 50%; transform: translateY(-50%); }
+.srow .pc-menu { top: 100%; }
+.sel-note { font-size: 12px; text-align: center; margin: 0; }
+
+/* Làng */
+.hub2 { width: min(760px, 100%); min-height: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.h2-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.h2-char { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 200px; }
+.h2-char canvas { width: 44px; height: 55px; flex: none; }
+.h2-id { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
+.h2-id b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h2-id span { color: var(--cc); font-size: 12px; }
+.h2-id .xpbar { max-width: 220px; height: 5px; margin: 3px 0 0; }
+.h2-money { display: flex; flex-direction: column; text-align: right; font-weight: 700; font-size: 13px; line-height: 1.35; }
+.h2-money .gold { color: #ffd76a; }
+.h2-money .shards { color: #c9b6ff; }
+.h2-main { flex: 1; display: flex; flex-direction: column; gap: 14px; justify-content: center; }
+.h2-next { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--dc); border-radius: 12px; padding: 20px 18px 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.h2-lab { font-size: 12px; color: var(--muted); }
+.h2-map { margin: 0; font-size: 26px; color: var(--gold); }
+.h2-next .hub-go { width: 100%; padding: 10px 0 4px; }
+.h2-next .go { width: 100%; padding: 16px; font-size: 20px; }
+.h2-chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+.h2-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.h2-nav button { position: relative; padding: 14px 6px; font-size: 15px; }
+.h2-nav small { display: block; color: var(--muted); font-size: 11px; }
+.h2-nav .badge { position: absolute; top: -7px; right: 6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--red); font-size: 12px; line-height: 20px; }
+.vm-box.maps { width: min(980px, 100%); }
+.vm-box.maps .dseg { margin: 0 auto 6px; }
+@media (max-width: 560px) {
+  .h2-nav { grid-template-columns: repeat(2, 1fr); }
+  .h2-map { font-size: 21px; }
+  .h2-money { flex-direction: row; gap: 10px; text-align: left; }
+}
+
+/* ===== Trang nhân vật và đồ đạc tối giản (bản 1.29) ===== */
+.attr-simple { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 28px; align-items: start; }
+.attr-simple .attr-left { display: flex; flex-direction: column; }
+.attr-simple .attr-right { margin: 0; gap: 14px; }
+.attr-lvl { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 13px; color: var(--gold); }
+.attr-lvl .xpbar { flex: 1; margin: 0; }
+@media (max-width: 760px) { .attr-simple { grid-template-columns: 1fr; gap: 12px; } }
+.drawer { margin-bottom: 10px; padding: 4px 10px 10px; border: 1px solid var(--line); border-radius: 8px; background: #12100c; }
+.drawer .bulkbar:first-child { margin-top: 6px; }
+.mini.on, .item-btns .ghost.on { border-color: var(--gold); color: var(--gold); }
+.item-more { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding: 8px; border: 1px dashed var(--line); border-radius: 8px; }
+.sel-item small .vt { margin-left: 6px; font-weight: 700; }
+.sel-item small .vt.up { color: #7ed87e; }
+.sel-item small .vt.down { color: #e6a15a; }
+.sel-item small .vt.cant { color: #e67a7a; }

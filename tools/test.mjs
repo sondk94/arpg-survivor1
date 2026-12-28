@@ -2296,6 +2296,264 @@ t('Vật cản mới (đá, tường đổ, đống xương, bụi lau): có ở
   }
 });
 
+
+// ---------- Bảng nhân vật và đồ đạc tối giản (DOM giả) ----------
+{
+  const fakeEl = () => {
+    const kids = new Map();
+    const el = new Proxy({ innerHTML: '', textContent: '', dataset: {}, style: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false } }, {
+      get: (tt, k) => {
+        if (k in tt) return tt[k];
+        if (k === 'querySelector') return (sel) => { if (!kids.has(sel)) kids.set(sel, fakeEl()); return kids.get(sel); };
+        if (k === 'closest') return () => null;
+        if (k === 'querySelectorAll') return () => [];
+        return () => fakeEl();
+      },
+      set: (tt, k, v) => { tt[k] = v; return true; },
+    });
+    return el;
+  };
+  const keep = globalThis.document;
+  globalThis.document = { createElement: () => fakeEl(), body: fakeEl(), querySelector: () => fakeEl(), addEventListener() {} };
+  const { Panel } = await import('../src/ui/panel.js');
+  const mkPanel = (cls = 'mage', village = true) => {
+    const ch = P.createCharacter(data, cls); ch.level = 40; ch.attrPoints = 3;
+    const stash = new Array(20).fill(null);
+    const panel = new Panel(fakeEl(), data, { getChar: () => ch, getGame: () => null, getStash: () => stash, isVillage: () => village, onClosed() {}, onChanged() {} });
+    panel.snap = P.snapshot(ch);
+    return { ch, panel };
+  };
+
+  t('Trang nhân vật: cột trái cộng điểm kèm thanh kinh nghiệm, cột phải vẫn đủ ba nhóm chỉ số (không ẩn bớt)', () => {
+    for (const cls of ['mage', 'warrior', 'summoner']) {
+      const { panel } = mkPanel(cls);
+      panel.tab = 'char';
+      panel.render();
+      const h = panel.attrEl.innerHTML;
+      assert.ok(h.includes('attr-simple') && h.includes('attr-left') && h.includes('attr-right'), cls);
+      assert.ok(h.includes('class="xpbar"') && h.includes('Cấp 40'));
+      assert.equal((h.match(/data-attr="/g) || []).length, 4, 'bốn nút cộng điểm');
+      for (const g of ['Tấn công', 'Phòng thủ', 'Tài nguyên']) assert.ok(h.includes(`<h6>${g}</h6>`), `${cls} thiếu nhóm ${g}`);
+      assert.ok(h.includes('Chí mạng') && h.includes('Hồi chiêu') && h.includes('Giáp') && h.includes('Kháng'));
+    }
+  });
+
+  t('Trang đồ đạc: công cụ dọn kho gom vào ngăn Dọn kho (mặc định đóng), thao tác ít dùng vào menu Thêm', () => {
+    const { ch, panel } = mkPanel('mage');
+    const it = I.generateItem(new RNG(2), data, 30, { rarity: 'rare', type: 'head' });
+    ch.inventory[0] = it;
+    panel.tab = 'items'; panel.cleanOpen = false; panel.moreOpen = false; panel.sel = null;
+    panel.render();
+    let h = panel.body.innerHTML;
+    assert.ok(h.includes('data-toggle="clean"') && h.includes('data-sort'));
+    assert.ok(!h.includes('class="drawer"') && !h.includes('bulkbar') && !h.includes('Bộ lọc nhặt đồ'), 'ngăn đóng thì không hiện công cụ');
+    assert.ok(!h.includes('data-salvage'), 'không còn nút Tách mảnh trên tiêu đề kho');
+    assert.ok(h.includes('Bấm một món để chọn'));
+    // mở ngăn
+    panel.cleanOpen = true; panel.render();
+    h = panel.body.innerHTML;
+    assert.ok(h.includes('class="drawer"') && h.includes('bulkbar') && h.includes('Bộ lọc nhặt đồ') && h.includes('data-salvage="bulk"'));
+    // chọn một món: nút chính + Thêm
+    panel.cleanOpen = false; panel.sel = { where: 'inv', key: 0 }; panel.render();
+    h = panel.body.innerHTML;
+    assert.ok(h.includes('data-act="wear"') && h.includes('data-act="sell"') && h.includes('data-toggle="more"'));
+    assert.ok(!h.includes('data-act="lock"') && !h.includes('class="item-more"'), 'menu Thêm đóng');
+    assert.ok(h.includes(`cấp đồ ${it.ilvl}`) && h.includes(data.items.rarities.rare.name));
+    panel.moreOpen = true; panel.render();
+    h = panel.body.innerHTML;
+    assert.ok(h.includes('class="item-more"') && h.includes('data-act="lock"') && h.includes('data-salvage'), 'menu Thêm có Khoá và Tách mảnh');
+    // Thần Khí hiện nhãn riêng
+    ch.inventory[1] = I.generateMythic(new RNG(3), data, 99, 'mage');
+    panel.sel = { where: 'inv', key: 1 }; panel.render();
+    assert.ok(panel.body.innerHTML.includes('Thần Khí · cấp đồ 99'));
+  });
+
+  t('Trang đồ đạc: bấm Dọn kho / Thêm đổi trạng thái; chọn món khác thì đóng menu Thêm; Tách mảnh hàng loạt mở thanh phân giải', () => {
+    const { ch, panel } = mkPanel('warrior');
+    ch.inventory[0] = I.generateItem(new RNG(5), data, 20, { rarity: 'magic', type: 'body' });
+    ch.inventory[1] = I.generateItem(new RNG(6), data, 20, { rarity: 'magic', type: 'boots' });
+    panel.tab = 'items'; panel.sel = null; panel.render();
+    const press = (d) => panel.onClick({ target: { closest: () => ({ dataset: d }) }, shiftKey: false });
+    press({ toggle: 'clean' });
+    assert.equal(panel.cleanOpen, true);
+    press({ toggle: 'clean' });
+    assert.equal(panel.cleanOpen, false);
+    panel.sel = { where: 'inv', key: 0 }; panel.render();
+    press({ toggle: 'more' });
+    assert.equal(panel.moreOpen, true);
+    press({ cell: 'inv:1' });
+    assert.equal(panel.moreOpen, false, 'chọn món khác thì đóng menu Thêm');
+    // tách mảnh hàng loạt dù đang chọn món: vẫn bật chế độ hàng loạt và mở ngăn
+    panel.sel = { where: 'inv', key: 0 };
+    press({ salvage: 'bulk' });
+    assert.equal(panel.salvageMode, true);
+    assert.equal(panel.sel, null);
+    assert.ok(panel.body.innerHTML.includes('class="drawer"') && panel.body.innerHTML.includes('Phân giải nhanh'));
+    press({ salvage: 'bulk' });
+    assert.equal(panel.salvageMode, false);
+    // tách mảnh một món từ menu Thêm vẫn hoạt động
+    panel.sel = { where: 'inv', key: 0 };
+    const shards0 = ch.shards || 0;
+    press({ salvage: '' });
+    assert.ok((ch.shards || 0) > shards0 && !ch.inventory[0], 'tách đúng món đang chọn');
+    // rương chung: không có ngăn Dọn kho
+    panel.tab = 'stash'; panel.render();
+    assert.ok(!panel.body.innerHTML.includes('data-toggle="clean"') && panel.body.innerHTML.includes('Rương chung'));
+  });
+
+  globalThis.document = keep;
+}
+
+
+// ---------- Trang mở đầu tối giản: nạp main.js bằng trình duyệt giả ----------
+{
+  const { readFile } = await import('node:fs/promises');
+  const cache = new Map();
+  const mkEl = (name) => {
+    const kids = new Map();
+    return new Proxy({ id: name, innerHTML: '', textContent: '', value: '', dataset: {}, style: {}, children: [], classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, width: 300, height: 200 }, {
+      get: (tt, k) => {
+        if (k in tt) return tt[k];
+        if (k === 'getContext') return () => new Proxy({}, { get: (a, kk) => (kk in a ? a[kk] : kk === 'createLinearGradient' || kk === 'createRadialGradient' ? () => ({ addColorStop() {} }) : kk === 'measureText' ? () => ({ width: 10 }) : () => {}), set: (a, kk, v) => { a[kk] = v; return true; } });
+        if (k === 'querySelector') return (s) => { if (!kids.has(s)) kids.set(s, mkEl(s)); return kids.get(s); };
+        if (k === 'querySelectorAll' || k === 'getElementsByTagName') return () => [];
+        if (k === 'closest') return () => null;
+        if (k === 'getBoundingClientRect') return () => ({ left: 0, top: 0, width: 300, height: 200 });
+        return () => mkEl(String(k));
+      },
+      set: (tt, k, v) => { tt[k] = v; return true; },
+    });
+  };
+  const keep = { document: globalThis.document, window: globalThis.window, location: globalThis.location, localStorage: globalThis.localStorage, raf: globalThis.requestAnimationFrame, fetch: globalThis.fetch, confirm: globalThis.confirm };
+  const store = new Map();
+  globalThis.document = { querySelector: (s) => { if (!cache.has(s)) cache.set(s, mkEl(s)); return cache.get(s); }, createElement: () => mkEl('x'), body: mkEl('body'), addEventListener() {}, hidden: false };
+  globalThis.window = { innerWidth: 900, innerHeight: 600, devicePixelRatio: 1, addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }) };
+  globalThis.location = { search: '' };
+  globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+  globalThis.requestAnimationFrame = () => 0;
+  globalThis.fetch = async (p) => ({ ok: true, json: async () => JSON.parse(await readFile(new URL(`../${p.replace(/^\.?\//, '')}`, import.meta.url), 'utf8')) });
+  globalThis.confirm = () => true;
+  await import('../src/main.js');
+  await new Promise((r) => setTimeout(r, 300));
+  const app = globalThis.window.app;
+  const vil = () => globalThis.document.querySelector('#village').innerHTML;
+  const q = (s) => globalThis.document.querySelector(s);
+  const count = (h, re) => (h.match(re) || []).length;
+
+  t('Mở game lần đầu: màn tạo nhân vật có 3 thẻ lớp, tạo xong vào thẳng làng', () => {
+    assert.equal(app.state, 'select');
+    let h = vil();
+    assert.ok(h.includes('select-box simple') && h.includes('id="s-create"') && h.includes('id="s-make"'));
+    assert.equal(count(h, /class="classcard"/g), 3);
+    assert.ok(!h.includes('id="s-cancel"'), 'chưa có nhân vật thì không có nút Huỷ');
+    // chọn Chiến binh, đặt tên, tạo
+    globalThis.document.querySelector('#village').querySelector('input[name=cls]:checked').value = 'warrior';
+    q('#s-name').value = 'Thiết Đao';
+    q('#s-make').onclick();
+    assert.equal(app.state, 'village');
+    assert.equal(app.ch.name, 'Thiết Đao');
+    assert.equal(app.ch.classId, 'warrior');
+    h = vil();
+    assert.ok(h.includes('class="hub2"'));
+  });
+
+  t('Làng: một nút Vào màn lớn, màn tiếp theo, 4 nút hub, chip Biến thể và Vô Tận; không còn thanh bên và dải độ khó', () => {
+    const first = data.skillList.find((x) => x.tree === P.classTrees(app.ch, data)[0] && x.kind !== 'passive' && !x.passive);
+    app.ch.skills[first.id] = 1; app.ch.slots = [first.id, null, null, null];
+    app.renderVillage();
+    const h = vil();
+    assert.equal(count(h, /id="v-start"/g), 1);
+    assert.ok(h.includes('Màn tiếp theo') && h.includes('h2-map') && h.includes('1-1'));
+    assert.ok(h.includes('Thiết Đao') && h.includes('Chiến Binh · cấp 1'));
+    for (const id of ['v-panel', 'v-items', 'v-stash', 'v-craft', 'v-switch', 'v-help', 'v-menu', 'v-maps', 'v-mut', 'v-endless']) assert.ok(h.includes(`id="${id}"`), id);
+    assert.ok(h.includes('Biến thể: tắt') && h.includes('🔒'));
+    assert.equal(count(h, /<nav class="h2-nav">[\s\S]*<\/nav>/g), 1);
+    assert.equal(count(h.match(/<nav class="h2-nav">[\s\S]*<\/nav>/)[0], /<button/g), 4, 'giữ 4 nút Nhân vật, Đồ đạc, Rương chung, Lò chế');
+    for (const old of ['class="dseg"', 'data-map=', 'hub-side', 'hub-map', 'class="hub"', 'Bình thường <small>']) assert.ok(!h.includes(old), `không còn ${old}`);
+    assert.ok(!h.includes('id="v-modal"'), 'ngăn Đổi màn mặc định đóng');
+    // số lượng phần tử nhìn thấy: ít hơn nhiều so với bản cũ (hơn 25)
+    assert.ok(count(h, /<button/g) <= 12, `${count(h, /<button/g)} nút`);
+  });
+
+  t('Làng: chip Biến thể bật/tắt và lưu; điểm chưa dùng hiện huy hiệu; cảnh báo thiếu kỹ năng, túi tạm', () => {
+    q('#v-mut').onclick();
+    assert.equal(app.ch.mutatorsOn, true);
+    assert.ok(vil().includes('Biến thể: bật') && vil().includes('chip on'));
+    q('#v-mut').onclick();
+    assert.equal(app.ch.mutatorsOn, false);
+    app.ch.attrPoints = 4; app.ch.skillPoints = 2; app.renderVillage();
+    assert.ok(vil().includes('<span class="badge">6</span>') && vil().includes('Còn 4 điểm thuộc tính, 2 điểm kỹ năng'));
+    const sk = { ...app.ch.skills }; app.ch.skills = {}; app.renderVillage();
+    assert.ok(vil().includes('Chưa có kỹ năng chủ động'));
+    app.ch.skills = sk;
+    app.ch.overflow = [I.generateItem(new RNG(1), data, 10, { rarity: 'rare' })]; app.renderVillage();
+    assert.ok(vil().includes('Túi tạm: 1 món'));
+    app.ch.overflow = []; app.ch.attrPoints = 0; app.ch.skillPoints = 0; app.renderVillage();
+  });
+
+  t('Ngăn Đổi màn: độ khó, chương, 5 màn và Vô Tận nằm trong hộp thoại; chọn độ khó đổi thẻ Màn tiếp theo', () => {
+    q('#v-maps').onclick();
+    assert.equal(app.villageModal, 'maps');
+    let h = vil();
+    assert.ok(h.includes('id="v-modal"') && h.includes('vm-box maps') && h.includes('Chọn màn'));
+    assert.equal(count(h, /data-diff="/g), 1, 'chỉ Bình thường mở');
+    assert.equal(count(h, / disabled/g) >= 3, true, 'ba độ khó còn khoá');
+    assert.equal(count(h, /class="mnode/g), 5, '5 màn của chương 1'); assert.equal(count(h, /data-map="/g), 1, 'nhân vật mới chỉ chọn được màn 1-1');
+    assert.ok(h.includes('class="endless locked"') && h.includes('Vực Thẳm'));
+    // mở Vô Tận
+    app.ch.mapProgress = 20; // chương trình Bình thường lưu ở mapProgress
+    app.ch.diffProgress = { nightmare: 20, hell: 20, abyss: 20 };
+    app.ch.endless = { best: 4, bestTime: 100 };
+    app.renderVillage();
+    h = vil();
+    assert.ok(h.includes('id="e-go"') && h.includes('Vào Tầng 5') && h.includes('kỷ lục Tầng 4'));
+    assert.equal(count(h, /data-diff="/g), 4);
+    // chọn độ khó khác: thẻ màn tiếp theo đổi tên và màu
+    app.selectedDiff = 'hell'; app.villageModal = null; app.renderVillage();
+    h = vil();
+    assert.ok(h.includes('Địa ngục') && h.includes('--dc:#ff4040') && !h.includes('id="v-modal"'));
+    assert.ok(h.includes('∞ Vô Tận · tầng 5'));
+    app.selectedDiff = 'normal';
+    // Vào Tầng: bắt đầu lượt Vô Tận và đóng hộp thoại
+    app.villageModal = 'maps'; app.renderVillage();
+    q('#e-go').onclick();
+    assert.equal(app.state, 'run');
+    assert.equal(app.game.endlessTier, 5);
+    assert.equal(app.villageModal, null);
+    app.game = null; app.state = 'village'; app.renderVillage();
+  });
+
+  t('Menu khác có thống kê nhân vật; Màn chọn nhân vật: thẻ Tiếp tục, danh sách gọn, tạo thêm nhân vật', () => {
+    app.ch.runs = 7; app.ch.clears = 5; app.ch.deaths = 2;
+    app.openModal('menu');
+    assert.ok(vil().includes('7 lượt · 5 lần hoàn thành · 2 lần chết'));
+    app.villageModal = null;
+    // thêm nhân vật thứ hai rồi mở màn chọn
+    const c2 = P.createCharacter(data, 'mage', 'Băng Tâm'); c2.level = 12;
+    app.roster.chars.push(c2);
+    app.renderSelect(false, 'home');
+    let h = vil();
+    assert.ok(h.includes('class="hero"') && h.includes('id="s-continue"') && h.includes('Thiết Đao') && h.includes('Đang ở Vực Thẳm · màn 4-5'), 'hiện độ khó cao nhất đã chơi và màn tiếp theo');
+    assert.ok(!h.includes('class="srows"') && !h.includes('class="srow '), 'chưa mở danh sách');
+    assert.ok(h.includes('id="s-switch"') && h.includes('id="s-new"'));
+    app.renderSelect(false, 'list');
+    h = vil();
+    assert.equal(count(h, /class="srow /g), 2);
+    assert.ok(h.includes('Băng Tâm') && h.includes('Pháp sư · cấp 12') && h.includes('Ẩn danh sách') && h.includes('srow on'));
+    app.renderSelect(true);
+    h = vil();
+    assert.ok(h.includes('id="s-create"') && h.includes('id="s-cancel"'));
+    q('#s-cancel').onclick();
+    assert.ok(vil().includes('class="hero"'));
+    // Tiếp tục: vào lại làng của nhân vật
+    q('#s-continue').onclick();
+    assert.equal(app.state, 'village');
+    assert.ok(vil().includes('class="hub2"'));
+  });
+
+  Object.assign(globalThis, { document: keep.document, window: keep.window, location: keep.location, localStorage: keep.localStorage, requestAnimationFrame: keep.raf, fetch: keep.fetch, confirm: keep.confirm });
+}
+
 // Nạp các file giao diện để bắt lỗi cú pháp (vd. khai báo trùng tên biến) mà các kiểm tra lõi không chạm tới.
 for (const f of ['render', 'panel', 'sprites', 'skilltext', 'tooltip', 'debug', 'input', 'telemetry', 'look']) {
   try { await import(`../src/ui/${f}.js`); n++; console.log(`ok - nạp được src/ui/${f}.js`); }

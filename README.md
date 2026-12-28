@@ -111,6 +111,29 @@ Chỉ số cấp 1 so với pháp sư:
 | 10 | 438 / 378 (+16%) | 171 / 121 (+41%) | 5,8 / 7,7 giây |
 | 14 | 423 / 432 (−2%) | 239 / 177 (+36%) | 4,3 / 5,2 giây |
 
+## Giao diện tối giản: trang mở đầu, trang nhân vật, trang đồ (bản 1.29)
+
+Chỉ đổi giao diện, không đổi cách chơi, phím tắt hay dữ liệu lưu. Mã ở `src/main.js` (màn chọn nhân vật, làng), `src/ui/panel.js` (bảng Nhân vật, Đồ đạc), CSS ở cuối `css/style.css`.
+
+**Màn chọn nhân vật** (mở khi chưa có nhân vật hoặc bấm "Đổi nhân vật" ở làng)
+- Một thẻ nhân vật với nút **Tiếp tục**; "Đổi nhân vật" mở danh sách dòng gọn (ảnh nhỏ, tên, lớp, cấp, độ khó và màn đang chơi, menu ⋯ để xoá); "Tạo nhân vật mới" mở bước chọn lớp. Khi chưa có nhân vật nào thì vào thẳng bước tạo.
+
+**Làng**
+- Trên: ảnh nhân vật, tên, cấp, thanh kinh nghiệm, vàng và mảnh, nút Đổi nhân vật, ?, ⚙.
+- Giữa: thẻ **Màn tiếp theo** (tên màn, độ khó, chương) với một nút **Vào màn** lớn; hai chip nhỏ **Biến thể** (bật/tắt) và **Vô Tận**.
+- Dưới: 4 nút **Nhân vật** (kèm huy hiệu số điểm chưa dùng), **Đồ đạc**, **Rương chung**, **Lò chế**.
+- **Ngăn "Đổi màn"** (bấm "đổi màn ▾" hoặc chip Vô Tận): độ khó, chương, 5 màn của chương và chế độ Vô Tận (chọn tầng, Vào Tầng). Bấm đúp một màn để vào ngay.
+- Thanh bên cũ (6 chỉ số, số lượt chơi, nhánh) bỏ khỏi làng: chỉ số xem ở bảng Nhân vật, thống kê lượt chơi, hoàn thành, chết nằm trong menu ⚙.
+
+**Bảng Nhân vật:** bố cục hai cột (trái: cấp, thanh kinh nghiệm, điểm còn lại và 4 thuộc tính có nút cộng; phải: đủ ba nhóm Tấn công, Phòng thủ, Tài nguyên). Không ẩn bớt chỉ số nào.
+
+**Bảng Đồ đạc:** lưới trang bị và kho đồ như cũ, nhưng
+- dải chi tiết món đang chọn có tên màu, độ hiếm, cấp đồ, nhãn tốt hơn / kém hơn món đang mặc, nút chính (**Mặc**, **Tháo**, **Bán**, **Cất vào rương**, **Lấy ra**, ghép rune) và nút **Thêm ▾** chứa thao tác ít dùng (Bán 1 viên, Tách mảnh, Khoá, Đánh dấu rác, Vứt bỏ);
+- ba thanh công cụ xếp chồng trước đây (bán nhanh, tách mảnh hàng loạt, bộ lọc nhặt đồ, mua lại) gom vào ngăn **Dọn kho ▾** trên tiêu đề kho đồ, mặc định đóng (tự mở khi bật tách mảnh hàng loạt).
+- Rương chung không có ngăn Dọn kho.
+
+Số phần tử nhìn thấy cùng lúc ở làng giảm từ hơn 25 nút và ô thông tin xuống còn khoảng 10 nút. Có 8 test mới (nạp `main.js` và `panel.js` bằng trình duyệt giả).
+
 ## Đồ họa bản đồ: 4 vùng × 5 tâm trạng (bản 1.28)
 
 Chỉ đổi hiển thị, không đổi cách chơi. Mọi thứ tự bật, không có công tắc. Mã vẽ nằm ở `src/ui/mapart.js`, số liệu ở `data/maps/campaign.json`.

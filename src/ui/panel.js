@@ -75,6 +75,8 @@ export class Panel {
     this.root.classList.remove('hidden');
     this.dialog.classList.add('hidden');
     this.sel = null;
+    this.cleanOpen = false;
+    this.moreOpen = false;
     this.render();
   }
 
@@ -119,7 +121,8 @@ export class Panel {
     const t = ev.target.closest('button, [data-node], [data-cell]');
     if (!t) return;
     const d = t.dataset;
-    if (d.tab) { this.tab = d.tab; this.sel = null; this.render(); return; }
+    if (d.tab) { this.tab = d.tab; this.sel = null; this.moreOpen = false; this.render(); return; }
+    if (d.toggle) { if (d.toggle === 'clean') this.cleanOpen = !this.cleanOpen; else this.moreOpen = !this.moreOpen; this.render(); return; }
     if (d.tree) { this.tree = d.tree; this.selected = this.data.skillList.find((s) => s.tree === d.tree).id; this.render(); return; }
     if (d.attr) {
       if (P.addAttr(this.ch, d.attr, ev.shiftKey ? 5 : 1)) this.changed();
@@ -127,7 +130,7 @@ export class Panel {
     }
     if (d.learn) { ev.stopPropagation(); this.learn(d.learn); return; }
     if (d.respec) { this.doRespec(d.respec); return; }
-    if (d.salvage !== undefined) { this.salvageClick(); return; }
+    if (d.salvage !== undefined) { this.salvageClick(d.salvage === 'bulk'); return; }
     if (d.replace !== undefined) {
       const id = this.pendingLearn;
       this.dialog.classList.add('hidden');
@@ -151,6 +154,7 @@ export class Panel {
       const [where, key] = d.cell.split(':');
       if ((ev.ctrlKey || ev.metaKey) && this.tab !== 'craft') { this.lastCell = null; this.quickJunk(where, key); return; }
       this.sel = { where, key };
+      this.moreOpen = false;
       if (dbl && this.selItem()) { this.lastCell = null; this.doubleAction(); return; }
       this.render();
       return;
@@ -356,15 +360,16 @@ export class Panel {
   }
 
   // Nút "Tách mảnh": có món đang chọn trong kho thì tách món đó, không thì mở / đóng tách mảnh hàng loạt.
-  salvageClick() {
+  salvageClick(forceBulk = false) {
     const it = this.selItem();
-    if (this.sel?.where === 'inv' && it && it.type !== 'rune') {
+    if (!forceBulk && this.sel?.where === 'inv' && it && it.type !== 'rune') {
       if (it.locked) { this.flash('Món này đã khoá'); return; }
       if (it.rarity === 'ssr') { this.flash('Đồ Thần thoại không tách mảnh được'); return; }
       this.doCraft('salvage');
       return;
     }
     this.salvageMode = !this.salvageMode;
+    if (this.salvageMode) this.cleanOpen = true; // thanh tách mảnh hàng loạt nằm trong ngăn Dọn kho
     this.sel = null;
     this.render();
     if (this.salvageMode) this.flash('Chọn một món trong kho rồi bấm "Tách mảnh", hoặc tách hàng loạt bên dưới');
@@ -520,14 +525,19 @@ export class Panel {
       row('Mana', mana, `Mana gốc + Năng lượng × ${pc.manaPerEne ?? A.ene.mana} + cấp × ${pc.manaPerLevel} + đồ.`),
       row('Hồi mana', `${st.manaRegen.toFixed(1)}/giây`, 'Theo % mana tối đa mỗi giây, cộng % hồi mana từ đồ.'),
     ];
-    this.attrEl.innerHTML = `
-      <div class="pts ${ch.attrPoints ? 'has' : ''}"><span class="pts-row">Điểm thuộc tính: <b>${ch.attrPoints}</b>${this.respecBtn('attrs')}</span> <small>(Shift + bấm: cộng 5)</small></div>
-      ${rows}
-      <div class="dgroups">
+    const need = P.xpToNext(ch.level, cfg);
+    this.attrEl.innerHTML = `<div class="attr-simple">
+      <div class="attr-left">
+        <div class="attr-lvl"><span>Cấp ${ch.level}</span><div class="xpbar" title="${Math.floor(ch.xp)} / ${need} kinh nghiệm"><div style="width:${Math.min(100, (ch.xp / need) * 100)}%"></div></div></div>
+        <div class="pts ${ch.attrPoints ? 'has' : ''}"><span class="pts-row">Điểm thuộc tính: <b>${ch.attrPoints}</b>${this.respecBtn('attrs')}</span> <small>(Shift + bấm: cộng 5)</small></div>
+        ${rows}
+      </div>
+      <div class="attr-right dgroups">
         <div class="dgroup"><h6>Tấn công</h6>${atk.join('')}</div>
         <div class="dgroup"><h6>Phòng thủ</h6>${def.join('')}</div>
         <div class="dgroup"><h6>Tài nguyên</h6>${resrc.join('')}</div>
-      </div>`;
+      </div>
+    </div>`;
   }
 
   renderSkills() {
@@ -800,11 +810,12 @@ export class Panel {
     const invHtml = ch.inventory.map((it, i) => this.cellHtml(it, 'inv', i)).join('');
     const used = ch.inventory.filter(Boolean).length;
     const it = this.selItem();
-    const tools = stashMode ? '' : (this.salvageMode ? this.bulkBarHtml('salvage') : '') + (this.village ? this.bulkBarHtml('sell') + this.buybackHtml() : '') + this.lootFilterHtml();
-    let detail = '<div class="muted hint">Rê chuột vào đồ để xem chỉ số. Bấm để chọn, bấm đúp: mặc / tháo' + (stashMode ? ' / chuyển rương' : '') + `. Ctrl + bấm: ${this.village ? 'bán ngay' : 'đánh dấu rác'}.<br>↑ tốt hơn · ↓ kém hơn · ✕ lớp khác / chưa đủ yêu cầu · 🔒 khoá.</div>` + tools;
+    const salvageBtn = `<div class="bulkbar"><h5>Tách mảnh</h5><button data-salvage="bulk" class="${this.salvageMode ? 'on' : ''}" title="Tách nhiều món thành mảnh cùng lúc. Tách một món: chọn món rồi Thêm → Tách mảnh.">${this.salvageMode ? 'Tắt tách mảnh hàng loạt' : 'Tách mảnh hàng loạt'}</button></div>`;
+    const tools = stashMode ? '' : salvageBtn + (this.salvageMode ? this.bulkBarHtml('salvage') : '') + (this.village ? this.bulkBarHtml('sell') + this.buybackHtml() : '') + this.lootFilterHtml();
+    let detail = `<div class="muted hint" title="↑ tốt hơn · ↓ kém hơn · ✕ lớp khác hoặc chưa đủ yêu cầu · 🔒 khoá · Ctrl + bấm: ${this.village ? 'bán ngay' : 'đánh dấu rác'}">Bấm một món để chọn, bấm đúp để mặc / tháo${stashMode ? ' / chuyển rương' : ''}. Rê chuột vào món để xem chỉ số.</div>`;
     if (it) {
       const s = this.sel;
-      const btn = [];
+      const btn = [], more = [];
       if (s.where === 'inv' && !stashMode && it.type !== 'rune') btn.push('<button data-act="wear" class="primary">Mặc</button>');
       if (s.where === 'inv' && it.type === 'rune') {
         const targets = [];
@@ -816,15 +827,23 @@ export class Panel {
       if (s.where === 'eq') btn.push('<button data-act="unequip">Tháo</button>');
       if (s.where === 'inv' && stashMode) btn.push('<button data-act="store" class="primary">Cất vào rương</button>');
       if (s.where === 'stash') btn.push('<button data-act="take" class="primary">Lấy ra kho đồ</button>');
-      if (s.where === 'inv' && this.village && !it.locked && I.runeQty(it) > 1) btn.push(`<button data-act="sellone">Bán 1 viên (${I.unitSellValue(it, data)} vàng)</button>`);
       if (s.where === 'inv' && this.village && !it.locked) btn.push(`<button data-act="sell">Bán${I.runeQty(it) > 1 ? ` cả ô ×${I.runeQty(it)}` : ''} (${I.sellValue(it, data)} vàng)</button>`);
-      if (s.where === 'inv' && !this.village && !it.locked) btn.push(`<button data-act="junk">${it.junk ? 'Bỏ đánh dấu rác' : 'Đánh dấu rác (bán khi về làng)'}</button>`);
-      if (s.where === 'inv' && !this.village && !it.locked) btn.push('<button data-act="drop" class="ghost">Vứt bỏ</button>');
-      if (s.where === 'inv' && !it.locked && it.type !== 'rune' && it.rarity !== 'ssr') btn.push(`<button data-salvage>Tách mảnh (+${I.salvageValue(it, data)} mảnh)</button>`);
-      if (s.where !== 'stash') btn.push(`<button data-act="lock" class="ghost">${it.locked ? 'Mở khoá' : '🔒 Khoá'}</button>`);
+      // Thao tác ít dùng nằm trong menu "Thêm"
+      if (s.where === 'inv' && this.village && !it.locked && I.runeQty(it) > 1) more.push(`<button data-act="sellone">Bán 1 viên (${I.unitSellValue(it, data)} vàng)</button>`);
+      if (s.where === 'inv' && !this.village && !it.locked) more.push(`<button data-act="junk">${it.junk ? 'Bỏ đánh dấu rác' : 'Đánh dấu rác (bán khi về làng)'}</button>`);
+      if (s.where === 'inv' && !this.village && !it.locked) more.push('<button data-act="drop" class="ghost">Vứt bỏ</button>');
+      if (s.where === 'inv' && !it.locked && it.type !== 'rune' && it.rarity !== 'ssr') more.push(`<button data-salvage>Tách mảnh (+${I.salvageValue(it, data)} mảnh)</button>`);
+      if (s.where !== 'stash') more.push(`<button data-act="lock" class="ghost">${it.locked ? 'Mở khoá' : '🔒 Khoá'}</button>`);
       const col = I.itemColor(it, data);
-      detail = `<div class="sel-item" data-tipcell="${s.where}:${s.key}" style="--rc:${col}"><b>${esc(it.name)}${I.runeQty(it) > 1 ? ` ×${I.runeQty(it)}` : ''}</b><small>rê chuột vào đây hoặc vào ô đồ để xem chỉ số</small></div><div class="item-btns">${btn.join('')}</div>${tools}`;
+      const R = data.items.rarities[it.rarity];
+      const v = s.where !== 'eq' ? L.itemVerdict(it, ch, data, this._tree) : null;
+      const vt = v === 'up' ? '<span class="vt up">tốt hơn món đang mặc</span>' : v === 'down' ? '<span class="vt down">kém hơn món đang mặc</span>' : v === 'cant' ? `<span class="vt cant">${L.wrongClass(it, ch) ? 'đồ của lớp khác' : 'chưa đủ yêu cầu'}</span>` : '';
+      const sub = it.type === 'rune' ? 'Rune' : `${it.mythic ? 'Thần Khí' : R?.name || ''} · cấp đồ ${it.ilvl}`;
+      detail = `<div class="sel-item" data-tipcell="${s.where}:${s.key}" style="--rc:${col}"><b>${esc(it.name)}${I.runeQty(it) > 1 ? ` ×${I.runeQty(it)}` : ''}</b><small>${esc(sub)} ${vt}</small></div>
+        <div class="item-btns">${btn.join('')}${more.length ? `<button data-toggle="more" class="ghost ${this.moreOpen ? 'on' : ''}">Thêm ${this.moreOpen ? '▴' : '▾'}</button>` : ''}</div>
+        ${this.moreOpen && more.length ? `<div class="item-more">${more.join('')}</div>` : ''}`;
     }
+    const drawer = !stashMode && (this.cleanOpen || this.salvageMode) ? `<div class="drawer">${tools}</div>` : '';
     let stashHtml = '';
     if (stashMode) {
       const stash = this.hooks.getStash();
@@ -832,7 +851,7 @@ export class Panel {
     }
     this.body.innerHTML = `<div class="items-wrap ${stashMode ? 'stash-mode' : ''}">
       ${stashMode ? stashHtml : `<section class="paperdoll"><h4>Trang bị</h4><div class="eqgrid">${eqHtml}</div></section>`}
-      <section class="inv"><h4>Kho đồ <small>${used}/${ch.inventory.length}</small> <button data-sort class="mini">Sắp xếp</button> <button data-salvage class="mini" title="Chọn một món trong kho rồi bấm để tách thành mảnh; chưa chọn thì mở tách mảnh hàng loạt">Tách mảnh</button></h4><div class="grid inv-grid">${invHtml}</div></section>
+      <section class="inv"><h4>Kho đồ <small>${used}/${ch.inventory.length}</small> <button data-sort class="mini">Sắp xếp</button>${stashMode ? '' : ` <button data-toggle="clean" class="mini ${this.cleanOpen ? 'on' : ''}" title="Bán nhanh, tách mảnh hàng loạt, bộ lọc nhặt đồ, mua lại">Dọn kho ${this.cleanOpen || this.salvageMode ? '▴' : '▾'}</button>`}</h4>${drawer}<div class="grid inv-grid">${invHtml}</div></section>
       <section class="idetail">${detail}</section>
     </div>`;
   }
